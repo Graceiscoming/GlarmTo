@@ -325,4 +325,12 @@
     <string name="f_widget_sets_streak">Today: %1$s sets · Streak %2$s days</string>
     <string name="f_widget_kcal">Eaten: %1$s / %2$s kcal</string>
     <string name="f_widget_water">Water: %1$s / %2$s ml</string>
+    <string name="pose_rep_bottom">Good! Now back up</string>
+    <string name="pose_keep_going">Keep going</string>
+    <string name="pose_rep_top">Ready for the next rep</string>
+    <string name="pose_ex_squat">Squat</string>
+    <string name="pose_ex_lunge">Lunge</string>
+    <string name="pose_ex_push_up">Push-up</string>
+    <string name="pose_ex_bicep_curl">Bicep curl</string>
+    <string name="pose_ex_shoulder_press">Shoulder press</string>
 </resources>

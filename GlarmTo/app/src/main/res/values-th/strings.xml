@@ -325,4 +325,12 @@
     <string name="f_widget_sets_streak">วันนี้: %1$s เซต · ต่อเนื่อง %2$s วัน</string>
     <string name="f_widget_kcal">กินแล้ว: %1$s / %2$s kcal</string>
     <string name="f_widget_water">น้ำ: %1$s / %2$s ml</string>
+    <string name="pose_rep_bottom">ดีมาก! กลับขึ้นได้</string>
+    <string name="pose_keep_going">ไปต่ออีก</string>
+    <string name="pose_rep_top">พร้อมครั้งต่อไป</string>
+    <string name="pose_ex_squat">สควอท</string>
+    <string name="pose_ex_lunge">ลันจ์</string>
+    <string name="pose_ex_push_up">วิดพื้น</string>
+    <string name="pose_ex_bicep_curl">ม้วนแขน (ไบเซ็ป)</string>
+    <string name="pose_ex_shoulder_press">ดันไหล่</string>
 </resources>

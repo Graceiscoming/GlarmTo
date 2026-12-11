@@ -1,7 +1,8 @@
 package com.example.glarmto
 
 import com.example.glarmto.data.util.FillCenterTransform
-import com.example.glarmto.data.util.SquatRepCounter
+import com.example.glarmto.data.util.PoseExercise
+import com.example.glarmto.data.util.RepCounter
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,22 +26,40 @@ class SquatTrackingTest {
 
     @Test
     fun `a rep counts only after going deep and standing back up`() {
-        val c = SquatRepCounter()
-        listOf(175.0, 130.0, 100.0, 150.0, 170.0).forEach { c.onKneeAngle(it) }
+        val c = RepCounter()
+        listOf(175.0, 130.0, 100.0, 150.0, 170.0).forEach { c.onAngle(it) }
         assertEquals("half rep not counted", 0, c.reps)
 
-        listOf(120.0, 85.0, 80.0, 120.0).forEach { c.onKneeAngle(it) }
+        listOf(120.0, 85.0, 80.0, 120.0).forEach { c.onAngle(it) }
         assertEquals("still coming up", 0, c.reps)
-        c.onKneeAngle(170.0)
+        c.onAngle(170.0)
         assertEquals(1, c.reps)
 
-        listOf(170.0, 175.0).forEach { c.onKneeAngle(it) }
+        listOf(170.0, 175.0).forEach { c.onAngle(it) }
         assertEquals("standing still adds nothing", 1, c.reps)
 
-        listOf(85.0, 170.0, 80.0, 165.0).forEach { c.onKneeAngle(it) }
+        listOf(85.0, 170.0, 80.0, 165.0).forEach { c.onAngle(it) }
         assertEquals(3, c.reps)
 
         c.reset()
         assertEquals(0, c.reps)
+    }
+
+    @Test
+    fun `landmark ids match ML Kit`() {
+        assertEquals(com.google.mlkit.vision.pose.PoseLandmark.LEFT_HIP, PoseExercise.SQUAT.leftJoints.first)
+        assertEquals(com.google.mlkit.vision.pose.PoseLandmark.RIGHT_ANKLE, PoseExercise.SQUAT.rightJoints.third)
+        assertEquals(com.google.mlkit.vision.pose.PoseLandmark.LEFT_SHOULDER, PoseExercise.PUSH_UP.leftJoints.first)
+        assertEquals(com.google.mlkit.vision.pose.PoseLandmark.RIGHT_WRIST, PoseExercise.BICEP_CURL.rightJoints.third)
+        assertEquals(com.google.mlkit.vision.pose.PoseLandmark.LEFT_ELBOW, PoseExercise.SHOULDER_PRESS.leftJoints.second)
+    }
+
+    @Test
+    fun `a bicep curl counts when the arm curls in and straightens again`() {
+        val c = PoseExercise.BICEP_CURL.newCounter()
+        listOf(170.0, 100.0, 40.0, 100.0, 165.0).forEach { c.onAngle(it) }
+        assertEquals(1, c.reps)
+        assertEquals(PoseExercise.Phase.BOTTOM, PoseExercise.BICEP_CURL.phase(40.0))
+        assertEquals(PoseExercise.Phase.TOP, PoseExercise.BICEP_CURL.phase(165.0))
     }
 }

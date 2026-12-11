@@ -28,7 +28,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.example.glarmto.data.util.PoseAngleMath
 import com.example.glarmto.data.util.FillCenterTransform
-import com.example.glarmto.data.util.SquatRepCounter
+import com.example.glarmto.data.util.PoseExercise
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
@@ -53,7 +55,9 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
     var detectedPose by remember { mutableStateOf<Pose?>(null) }
     var transform by remember { mutableStateOf(FillCenterTransform.IDENTITY) }
     var feedbackRes by remember { mutableStateOf(R.string.pose_stand_in_front) }
-    val repCounter = remember { SquatRepCounter() }
+    // Read through .value inside the camera callback, so picking another exercise takes effect at once.
+    val exerciseState = remember { mutableStateOf(PoseExercise.SQUAT) }
+    val counterState = remember { mutableStateOf(PoseExercise.SQUAT.newCounter()) }
     var reps by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -114,10 +118,9 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
                                         transform = FillCenterTransform.of(imageWidth, imageHeight, previewView.width, previewView.height)
                                         detectedPose = pose
 
-                                        // Squat feedback from whichever leg the camera sees better.
-                                        val left = Triple(PoseLandmark.LEFT_HIP, PoseLandmark.LEFT_KNEE, PoseLandmark.LEFT_ANKLE)
-                                        val right = Triple(PoseLandmark.RIGHT_HIP, PoseLandmark.RIGHT_KNEE, PoseLandmark.RIGHT_ANKLE)
-                                        val leg = listOf(left, right).map { (h, k, a) ->
+                                        // Feedback from whichever side the camera sees better.
+                                        val exercise = exerciseState.value
+                                        val leg = listOf(exercise.leftJoints, exercise.rightJoints).map { (h, k, a) ->
                                             Triple(pose.getPoseLandmark(h), pose.getPoseLandmark(k), pose.getPoseLandmark(a))
                                         }.maxByOrNull { (h, k, _) -> minOf(h?.inFrameLikelihood ?: 0f, k?.inFrameLikelihood ?: 0f) }
                                         val hip = leg?.first
@@ -128,13 +131,12 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
                                             hip.inFrameLikelihood > 0.8f && knee.inFrameLikelihood > 0.8f) {
 
                                             val angle = PoseAngleMath.getAngle(hip, knee, ankle)
-                                            reps = repCounter.onKneeAngle(angle)
-                                            if (angle < 90) {
-                                                feedbackRes = R.string.pose_good_depth
-                                            } else if (angle < 140) {
-                                                feedbackRes = R.string.pose_go_lower
-                                            } else {
-                                                feedbackRes = R.string.pose_standing
+                                            reps = counterState.value.onAngle(angle)
+                                            val legs = exercise == PoseExercise.SQUAT || exercise == PoseExercise.LUNGE
+                                            feedbackRes = when (exercise.phase(angle)) {
+                                                PoseExercise.Phase.BOTTOM -> if (legs) R.string.pose_good_depth else R.string.pose_rep_bottom
+                                                PoseExercise.Phase.MIDDLE -> if (legs) R.string.pose_go_lower else R.string.pose_keep_going
+                                                PoseExercise.Phase.TOP -> if (legs) R.string.pose_standing else R.string.pose_rep_top
                                             }
                                         } else {
                                             feedbackRes = R.string.pose_not_visible
@@ -240,11 +242,31 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
                     }
                 }
+
+                // Which exercise to watch; switching starts the count again.
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PoseExercise.values().forEach { ex ->
+                        FilterChip(
+                            selected = exerciseState.value == ex,
+                            onClick = {
+                                exerciseState.value = ex
+                                counterState.value = ex.newCounter()
+                                reps = 0
+                                feedbackRes = R.string.pose_stand_in_front
+                            },
+                            label = { Text(stringResource(poseExerciseLabel(ex))) },
+                            colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                        )
+                    }
+                }
                 
                 Spacer(modifier = Modifier.weight(1f))
                 
                 Surface(
-                    color = if (feedbackRes == R.string.pose_good_depth) Color(0xFF4CAF50).copy(alpha = 0.8f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                    color = if (feedbackRes == R.string.pose_good_depth || feedbackRes == R.string.pose_rep_bottom) Color(0xFF4CAF50).copy(alpha = 0.8f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                     shape = MaterialTheme.shapes.large
                 ) {
                     Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -277,4 +299,12 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
             }
         }
     }
+}
+
+private fun poseExerciseLabel(ex: PoseExercise): Int = when (ex) {
+    PoseExercise.SQUAT -> R.string.pose_ex_squat
+    PoseExercise.LUNGE -> R.string.pose_ex_lunge
+    PoseExercise.PUSH_UP -> R.string.pose_ex_push_up
+    PoseExercise.BICEP_CURL -> R.string.pose_ex_bicep_curl
+    PoseExercise.SHOULDER_PRESS -> R.string.pose_ex_shoulder_press
 }

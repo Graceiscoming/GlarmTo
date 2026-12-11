@@ -173,9 +173,15 @@ class WorkoutViewModel(
             stopRestTimer()
             return
         }
-        _initialRestTime.value = seconds
-        restEndsAtMillis = clock() + seconds * 1000L
-        _restTimeSeconds.value = seconds
+        runRestTimer(endsAt = clock() + seconds * 1000L, totalSeconds = seconds)
+    }
+
+    /** Counts down to [endsAt]; also saved, so a rest survives the app being killed. */
+    private fun runRestTimer(endsAt: Long, totalSeconds: Int) {
+        _initialRestTime.value = totalSeconds
+        restEndsAtMillis = endsAt
+        repository.saveRestTimer(endsAt, totalSeconds)
+        _restTimeSeconds.value = secondsLeft()
         _isTimerRunning.value = true
         restTimerJob?.cancel()
         restTimerJob = viewModelScope.launch {
@@ -185,6 +191,7 @@ class WorkoutViewModel(
                 _restTimeSeconds.value = left
                 if (left <= 0) {
                     _isTimerRunning.value = false
+                    repository.clearRestTimer()
                     break
                 }
             }
@@ -196,6 +203,7 @@ class WorkoutViewModel(
         restTimerJob = null
         _isTimerRunning.value = false
         _restTimeSeconds.value = 0
+        repository.clearRestTimer()
     }
 
     /** Adds [seconds] to the running rest (and to its total length, for the progress bar). */
@@ -203,6 +211,7 @@ class WorkoutViewModel(
         if (!_isTimerRunning.value) return
         restEndsAtMillis += seconds * 1000L
         _initialRestTime.value += seconds
+        repository.saveRestTimer(restEndsAtMillis, _initialRestTime.value)
         _restTimeSeconds.value = secondsLeft()
     }
 
@@ -210,6 +219,7 @@ class WorkoutViewModel(
     fun cutRestTime(seconds: Int) {
         if (!_isTimerRunning.value) return
         restEndsAtMillis = maxOf(restEndsAtMillis - seconds * 1000L, clock() + 1000L)
+        repository.saveRestTimer(restEndsAtMillis, _initialRestTime.value)
         _restTimeSeconds.value = secondsLeft()
     }
 
@@ -226,6 +236,13 @@ class WorkoutViewModel(
     }
 
     private val sessionRestore: Job = viewModelScope.launch { restoreUnfinishedSession() }
+
+    init {
+        // A rest that was still running when the app was closed or killed carries on where it should be.
+        repository.getRestTimer()?.let { (endsAt, total) ->
+            if (endsAt > clock()) runRestTimer(endsAt, total) else repository.clearRestTimer()
+        }
+    }
 
     /**
      * Picks up a session that was still running when the app was closed or killed (the session row

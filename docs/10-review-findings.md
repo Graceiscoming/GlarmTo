@@ -22,7 +22,7 @@
 > **แก้แล้ว:** หน้า Onboarding เปลี่ยนไปเรียก `GlarmToRepository.saveOnboardingProfile(...)`
 > ซึ่งใช้ DAO `saveOnboardingProfile` (`UPDATE user_log SET age, isMale, weight, height, dailyGoal, goal, workoutDays, profileSetup = 1`)
 > แก้เฉพาะคอลัมน์โปรไฟล์ รหัสผ่าน/XP/ค่าอื่นไม่ถูกแตะ มีเทสต์ `OnboardingProfileTest` (4) และ `OnboardingProfileRoomTest` (2 รันกับ SQL จริง)
-> **ยังเหลือ:** บัญชีที่สมัครด้วยเวอร์ชันเก่าและผ่าน onboarding ไปแล้ว ยังมีรหัสว่างอยู่ในเครื่อง (ข้อ 4 ด้านล่าง ยังไม่ได้ทำ)
+> **บัญชีเก่าที่รหัสว่างอยู่แล้ว:** `login` ไม่ยอมรับรหัสว่าง และรหัสแรกที่ล็อกอินสำเร็จจะถูกเก็บเป็นรหัสของบัญชี (hash) ทันที จากนั้นเปลี่ยนได้ที่โปรไฟล์ > บัญชี (ทำได้เท่านี้แบบออฟไลน์ เพราะแอปไม่มีทางรู้ว่าใครเป็นเจ้าของบัญชีนั้น)
 
 รายละเอียดเดิมของปัญหา:
 - **ที่:** `ui/onboarding/OnboardingScreen.kt` บรรทัด 146–157
@@ -79,7 +79,7 @@
 > - นาฬิกาพักย้ายไปอยู่ใน `WorkoutViewModel` (`startRestTimer`, `addRestTime`, `cutRestTime`, `stopRestTimer`) นับถอยหลังจากเวลาจบจริง จึงไม่รีเซ็ตเมื่อสลับแท็บ/เปิด Pose tracker และไม่คลาดเมื่อ coroutine สะดุด; กด Finish แล้วหยุดนาฬิกาด้วย
 > - เซสชันบันทึกลงวันที่เริ่มเสมอ แม้ผู้ใช้จะเปลี่ยนไปดูวันอื่นระหว่างซ้อม (เดิมใช้วันที่กำลังดูอยู่ตอนกด Finish)
 >
-> เทสต์: `UnfinishedSessionTest` (5), `WorkoutSessionRestoreTest` (5) **ยังเหลือ:** นาฬิกาพักเองยังหายถ้าระบบฆ่า process (ไม่ได้บันทึกลง DB) ยังไม่ได้ลองบนเครื่องจริง
+> เทสต์: `UnfinishedSessionTest` (5), `WorkoutSessionRestoreTest` (5) นาฬิกาพักเก็บเวลาจบไว้ใน SharedPreferences (`SessionManager.saveRestTimer`) จึงนับต่อได้แม้ระบบฆ่า process (เทสต์ `RestTimerPersistTest`) ยังไม่ได้ลองฆ่า process บนเครื่องจริง
 
 รายละเอียดเดิมของปัญหา:
 - เซสชันที่ active อยู่แค่ในหน่วยความจำของ `WorkoutViewModel` (`activeSessionId`, `startTime`)

@@ -672,8 +672,14 @@ class GlarmToRepository(
     }
 
     fun logout() {
+        sessionManager.clearRestTimer()
         sessionManager.logoutUser()
     }
+
+    /** See [SessionManager.saveRestTimer]. */
+    fun saveRestTimer(endsAtMillis: Long, totalSeconds: Int) = sessionManager.saveRestTimer(endsAtMillis, totalSeconds)
+    fun clearRestTimer() = sessionManager.clearRestTimer()
+    fun getRestTimer(): Pair<Long, Int>? = sessionManager.getRestTimer()
     
     fun getCurrentUser() = sessionManager.getCurrentUser()
     fun isProfileSetup() = sessionManager.isProfileSetup()

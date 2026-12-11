@@ -34,7 +34,7 @@
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `AppDatabase.kt` (148) | `@Database` version 14, รายการ entity 6 ตัว, migration 1→14 ทั้งหมด, `getDatabase()` singleton |
+| `AppDatabase.kt` (148) | `@Database` version 15, รายการ entity 6 ตัว, migration 1→15 ทั้งหมด, `getDatabase()` singleton |
 | `dao/GlarmToDao.kt` (120) | DAO ตัวเดียวของทั้งแอป: query ทุกตาราง (non-suspend) |
 | `entity/UserEntity.kt` | ตาราง `user_log`: บัญชี + โปรไฟล์ + XP |
 | `entity/WorkoutEntity.kt` | ตาราง `workout_log`: หนึ่งเซต |
@@ -157,7 +157,7 @@
 
 | ที่อยู่ | หน้าที่ |
 |---|---|
-| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 65 ไฟล์ (รวม 558 เทสต์) |
+| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 66 ไฟล์ (รวม 565 เทสต์) |
 | `app/src/test/java/com/example/glarmto/testsupport/` | 3 ไฟล์: `RecordingFakeGlarmToDao`, `StaticFakeSessionManager`/`MutableFakeSessionManager`, `MainDispatcherRule`, ตัวอ่าน strings.xml จริง (`StringFiles`, `XmlTexts`, `TestTexts`) |
 | `app/src/test/java/com/example/glarmto/ui/workout/VoiceCommandParserTest.kt` | เทสต์ `parseVoiceCommand` |
 | `app/src/test/resources/robolectric.properties` | `sdk=35` |

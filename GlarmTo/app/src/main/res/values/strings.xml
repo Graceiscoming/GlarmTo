@@ -294,4 +294,9 @@
     <string name="scanned_label">Scanned label</string>
     <string name="per_100g_suffix">(per 100g)</string>
     <string name="barcode_enter_calories_hint">Product found, but it has no nutrition facts yet. Enter the calories from the pack and the barcode will be remembered.</string>
+    <string name="protein_g">Protein (g)</string>
+    <string name="carbs_g">Carbs (g)</string>
+    <string name="fat_g">Fat (g)</string>
+    <string name="f_macros_eaten">Eaten: %1$s g protein · %2$s g carbs · %3$s g fat</string>
+    <string name="f_item_macros">P %1$s g · C %2$s g · F %3$s g</string>
 </resources>

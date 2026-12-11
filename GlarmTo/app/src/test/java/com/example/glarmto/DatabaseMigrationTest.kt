@@ -194,9 +194,30 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `the migration chain has one step per version up to 14`() {
+    fun `old rows get unknown XP day and zero macros, and new meals keep their macros`() {
+        createVersion12Database()
+        val dao = openWithRealMigrations().glarmToDao()
+
+        assertEquals(0L, dao.getWorkoutXpDay(1))
+        assertEquals(0L, dao.getNutritionXpDay(1))
+        val rice = dao.getAllNutritionForUser("gym").single()
+        assertEquals(0, rice.protein + rice.carbs + rice.fat)
+
+        val id = dao.insertNutrition(
+            NutritionEntity(foodName = "Egg", calories = 80, dateInMillis = 3000, username = "gym", protein = 6, carbs = 1, fat = 5)
+        ).toInt()
+        dao.setNutritionXpEarned(id, 5, 86_400_000L)
+        val egg = dao.getAllNutritionForUser("gym").first { it.id == id }
+        assertEquals(6, egg.protein)
+        assertEquals(1, egg.carbs)
+        assertEquals(5, egg.fat)
+        assertEquals(86_400_000L, dao.getNutritionXpDay(id))
+    }
+
+    @Test
+    fun `the migration chain has one step per version up to 15`() {
         val migrations = AppDatabase.ALL_MIGRATIONS
-        assertEquals(13, migrations.size)
+        assertEquals(14, migrations.size)
         migrations.forEachIndexed { index, m ->
             assertEquals(index + 1, m.startVersion)
             assertEquals(index + 2, m.endVersion)

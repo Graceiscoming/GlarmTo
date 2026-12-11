@@ -18,27 +18,27 @@
 
 ## A. เพิ่มคอลัมน์/ตารางในฐานข้อมูล
 
-ตัวอย่าง: เพิ่มโปรตีนให้ `nutrition_log`
+ตัวอย่าง: เพิ่มโน้ตให้ `nutrition_log` (ฐานข้อมูลตอนนี้คือ version 15 ดู `MIGRATION_14_15` ของจริงเป็นตัวอย่างได้)
 
 1. แก้ entity `data/local/entity/NutritionEntity.kt`
 
    ```kotlin
-   val protein: Int = 0
+   val note: String = ""
    ```
 
 2. เพิ่ม migration ใน `data/local/AppDatabase.kt`
 
    ```kotlin
-   val MIGRATION_14_15 = object : Migration(14, 15) {
+   val MIGRATION_15_16 = object : Migration(15, 16) {
        override fun migrate(db: SupportSQLiteDatabase) {
-           db.execSQL("ALTER TABLE nutrition_log ADD COLUMN protein INTEGER NOT NULL DEFAULT 0")
+           db.execSQL("ALTER TABLE nutrition_log ADD COLUMN note TEXT NOT NULL DEFAULT ''")
        }
    }
    ```
 
    - ชนิดและ `NOT NULL`/`DEFAULT` ต้องตรงกับที่ Room คาดจาก entity เป๊ะ (Int → `INTEGER NOT NULL`, Int? → `INTEGER`, String → `TEXT NOT NULL`, Double/Float → `REAL NOT NULL`, Boolean → `INTEGER NOT NULL`)
    - ถ้าใส่ `@ColumnInfo(defaultValue = ...)` ใน entity ต้องใส่ DEFAULT ตรงกันใน SQL
-3. ใส่ `MIGRATION_14_15` ลง `ALL_MIGRATIONS` และเปลี่ยน `@Database(version = 15)`
+3. ใส่ `MIGRATION_15_16` ลง `ALL_MIGRATIONS` และเปลี่ยน `@Database(version = 16)`
 4. ถ้าต้องการ query ใหม่ เพิ่มใน `GlarmToDao` (ไม่ใช้ `suspend`) แล้วห่อใน Repository ด้วย `withContext(Dispatchers.IO)`
 5. เพิ่มกรณีใน `DatabaseMigrationTest` (สร้าง DB เวอร์ชันเก่า → migrate → ตรวจคอลัมน์)
 6. อัปเดต `RecordingFakeGlarmToDao` ใน `testsupport/TestDoubles.kt` ถ้าเพิ่มเมธอด DAO (ไม่งั้น compile เทสต์ไม่ผ่าน)

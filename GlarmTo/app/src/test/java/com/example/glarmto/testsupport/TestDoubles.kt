@@ -213,6 +213,24 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         return 1
     }
 
+    override fun setWorkoutXpEarned(id: Int, xp: Int, dayStart: Long): Int {
+        val i = insertedWorkouts.indexOfFirst { it.id == id }
+        if (i < 0) return 0
+        insertedWorkouts[i] = insertedWorkouts[i].copy(xpAwarded = xp, xpAwardedOn = dayStart)
+        return 1
+    }
+
+    override fun getWorkoutXpDay(id: Int): Long? = insertedWorkouts.find { it.id == id }?.xpAwardedOn
+
+    override fun setNutritionXpEarned(id: Int, xp: Int, dayStart: Long): Int {
+        val i = insertedNutrition.indexOfFirst { it.id == id }
+        if (i < 0) return 0
+        insertedNutrition[i] = insertedNutrition[i].copy(xpAwarded = xp, xpAwardedOn = dayStart)
+        return 1
+    }
+
+    override fun getNutritionXpDay(id: Int): Long? = insertedNutrition.find { it.id == id }?.xpAwardedOn
+
     override fun getNutritionXp(id: Int): Int? = insertedNutrition.find { it.id == id }?.xpAwarded
 
     override fun setNutritionXp(id: Int, xp: Int): Int {

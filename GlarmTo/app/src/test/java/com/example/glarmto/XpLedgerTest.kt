@@ -137,7 +137,8 @@ class XpLedgerTest {
         repo.deleteWorkout(1)
 
         assertEquals(90L, user.xp)
-        assertEquals(40L, user.dailyXPEarned)
+        // The day it earned its XP is unknown, so today's quota is not given back (see XpDayAndMacrosTest).
+        assertEquals(50L, user.dailyXPEarned)
     }
 
     @Test
@@ -153,7 +154,7 @@ class XpLedgerTest {
     @Test
     fun `xp never goes below zero when revoking more than the user has`() = runBlocking {
         setUser(xp = 4, daily = 4)
-        dao.insertedWorkouts.add(set(id = 1, xpAwarded = 10).copy(username = "testuser"))
+        dao.insertedWorkouts.add(set(id = 1, xpAwarded = 10).copy(username = "testuser", xpAwardedOn = today))
 
         repo.deleteWorkout(1)
 

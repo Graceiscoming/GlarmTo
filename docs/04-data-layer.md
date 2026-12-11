@@ -6,7 +6,7 @@
 
 - ไฟล์: `glarmto/data/local/AppDatabase.kt`
 - ชื่อไฟล์ DB บนเครื่อง: `glarmto_database`
-- **version 14**, `exportSchema = false` (ไม่มีไฟล์ schema JSON ในโปรเจกต์ ต้องดู schema จาก entity และ migration)
+- **version 15**, `exportSchema = false` (ไม่มีไฟล์ schema JSON ในโปรเจกต์ ต้องดู schema จาก entity และ migration)
 - ไม่มี foreign key ระหว่างตาราง ความสัมพันธ์ทั้งหมดเป็นแค่ค่าที่ตรงกัน (`username`, `sessionId`)
 - เวลาเก็บเป็น `Long` มิลลิวินาที (epoch) ทั้งหมด
 
@@ -58,6 +58,7 @@ user_log (username PK)
 | `sessionId` | INTEGER? | เซสชันที่เซตนี้อยู่ (null = นอกเซสชัน แสดงเป็น "Uncategorized") |
 | `rpe` | INTEGER? | 1–10 ไม่บังคับ |
 | `xpAwarded` | INTEGER | XP ที่เซตนี้ได้จริง (0 ถ้าเกินโควต้า หรือเป็นเซตที่คัดลอกมา) ใช้ตอนลบเพื่อหักคืนเท่าที่ได้ |
+| `xpAwardedOn` | INTEGER | 00:00 ของวันที่เซตนี้ได้ XP (0 = ไม่รู้) ใช้ตัดสินว่าลบแล้วคืนโควต้าวันนี้ไหม |
 | `loggedAtMillis` | INTEGER | เวลาจริงที่ทำเซต (วันนี้ = ตอนกด, ย้อนหลัง = เที่ยงวันของวันนั้น) 0 = ไม่รู้ ให้อ่านผ่าน `performedAtMillis()` ใน `data/util/SetTime.kt` |
 
 ### ตาราง `workout_sessions` — `entity/WorkoutSessionEntity.kt`
@@ -80,10 +81,12 @@ user_log (username PK)
 |---|---|---|
 | `id` | INTEGER PK auto | |
 | `foodName` | TEXT | ชื่ออาหาร (ว่าง → "Quick add") |
-| `calories` | INTEGER | kcal (ไม่มีคอลัมน์โปรตีน/คาร์บ/ไขมัน) |
+| `calories` | INTEGER | kcal |
+| `protein`, `carbs`, `fat` | INTEGER | กรัม (0 = ไม่รู้) จากการสแกนหรือกรอกเอง |
 | `dateInMillis` | INTEGER | 00:00 ของวันที่เลือก |
 | `username` | TEXT | |
 | `xpAwarded` | INTEGER | XP ที่ได้จริง |
+| `xpAwardedOn` | INTEGER | 00:00 ของวันที่ได้ XP (0 = ไม่รู้) |
 
 ### ตาราง `water_log` — `entity/WaterEntity.kt`
 `id` PK, `username`, `dateInMillis` (00:00 ของวันที่เลือก), `amountMl` (250 หรือ 500 จากปุ่ม)
@@ -108,10 +111,11 @@ user_log (username PK)
 | 11→12 | `user_log` + password |
 | 12→13 | `workout_log` + xpAwarded (default 10), `nutrition_log` + xpAwarded (default 5) — ถือว่าแถวเก่าได้ XP มาตรฐาน |
 | 13→14 | `workout_log` + loggedAtMillis (default 0) แล้วเติมเวลาเริ่มของเซสชันให้เซตที่อยู่ในเซสชัน |
+| 14→15 | `workout_log`, `nutrition_log` + xpAwardedOn (default 0); `nutrition_log` + protein, carbs, fat (default 0) |
 
 `ALL_MIGRATIONS` รวมทุกตัว และเทสต์ `DatabaseMigrationTest` ใช้ array นี้ตรวจ
 
-**กฎเหล็ก:** แก้ entity เมื่อไหร่ ต้อง (1) เพิ่ม `MIGRATION_14_15` ที่ ALTER/CREATE ให้ตรง entity เป๊ะ
+**กฎเหล็ก:** แก้ entity เมื่อไหร่ ต้อง (1) เพิ่ม `MIGRATION_15_16` ที่ ALTER/CREATE ให้ตรง entity เป๊ะ
 (2) เพิ่มลง `ALL_MIGRATIONS` (3) เพิ่ม `version` (4) เพิ่มเทสต์ใน `DatabaseMigrationTest`
 ถ้าลืม แอปของคนที่อัปเดตจะ crash ตอนเปิด (Room ไม่ได้ตั้ง `fallbackToDestructiveMigration`) ดูขั้นตอนใน [11-how-to-extend.md](11-how-to-extend.md)
 
@@ -124,9 +128,9 @@ DAO ตัวเดียว ทุกเมธอด**ไม่ใช่ suspen
 | กลุ่ม | เมธอด |
 |---|---|
 | User | `insertUser` (IGNORE ถ้าซ้ำ, คืน -1), `updateUser` (แทนทั้งแถว), `updatePassword` (แก้คอลัมน์เดียว), `saveOnboardingProfile` (แก้เฉพาะคอลัมน์โปรไฟล์ตอน onboarding), `updateProfileSettings` (ฟอร์มหน้า Profile), `updateDailyGoal`, `updateXp` (เฉพาะ 4 คอลัมน์ XP), `getUser(username): Flow` |
-| Workout | `getWorkoutsForDate(start,end,user): Flow`, `insertWorkout` (REPLACE), `deleteWorkout(id)`, `getWorkoutXp/setWorkoutXp`, `getLatestWorkoutByName` |
+| Workout | `getWorkoutsForDate(start,end,user): Flow`, `insertWorkout` (REPLACE), `deleteWorkout(id)`, `getWorkoutXp/setWorkoutXp`, `setWorkoutXpEarned` (XP + วัน), `getWorkoutXpDay`, `getLatestWorkoutByName` |
 | Session | `insertWorkoutSession`, `updateWorkoutSession`, `getWorkoutSessionsForDate: Flow`, `getWorkoutsForSession: Flow`, `getUnfinishedSessions` (ยังไม่จบ ใหม่สุดก่อน), `getLastSetTimeInSession` |
-| Nutrition | `getNutritionForDate: Flow`, `insertNutrition`, `deleteNutrition`, `getNutritionXp/setNutritionXp` |
+| Nutrition | `getNutritionForDate: Flow`, `insertNutrition`, `deleteNutrition`, `getNutritionXp/setNutritionXp`, `setNutritionXpEarned`, `getNutritionXpDay` |
 | Routine | `getRoutines: Flow`, `insertRoutine`, `deleteRoutine` |
 | Water | `getWaterForDate: Flow`, `insertWater`, `deleteWater` |
 | อ่านครั้งเดียว | `getAllWorkoutsForUser`, `getAllNutritionForUser`, `getAllWaterForUser`, `getWorkoutsBetween`, `getNutritionBetween` |
@@ -215,6 +219,7 @@ constructor: `(dao, sessionManager, passwordIterations = 120_000)` (เทสต
 4. อัปเดต `xp`, `level = LevelMath.levelForXp(xp)`, `dailyXPEarned`, `lastXPDate = วันนี้` ผ่าน DAO `updateXp` (ไม่แตะคอลัมน์อื่น)
 5. คืนจำนวน XP ที่ให้จริง
 
-`revokeXP(amount)`: ลด xp (ไม่ต่ำกว่า 0) คำนวณ level ใหม่ และถ้า `lastXPDate` เป็นวันนี้ จะลด `dailyXPEarned` ด้วย
+`revokeXP(amount, earnedOnDay)`: ลด xp (ไม่ต่ำกว่า 0) คำนวณ level ใหม่ และลด `dailyXPEarned` เฉพาะเมื่อ `lastXPDate` เป็นวันนี้ **และ** แถวที่ลบได้ XP มาวันนี้ (`earnedOnDay` = วันนี้; null = ไม่เช็กวัน ใช้ในเทสต์เก่า)
+ตอนเพิ่มแถว repository บันทึก XP ที่ได้พร้อมวัน (`setWorkoutXpEarned` / `setNutritionXpEarned`)
 
 สูตร level อยู่ใน [06-domain-logic.md](06-domain-logic.md#levelmath)

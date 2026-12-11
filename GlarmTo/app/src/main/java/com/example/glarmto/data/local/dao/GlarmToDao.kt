@@ -99,6 +99,13 @@ interface GlarmToDao {
     @Query("UPDATE workout_log SET xpAwarded = :xp WHERE id = :id")
     fun setWorkoutXp(id: Int, xp: Int): Int
 
+    /** Records the XP a set earned and the day ([dayStart]) it was earned. */
+    @Query("UPDATE workout_log SET xpAwarded = :xp, xpAwardedOn = :dayStart WHERE id = :id")
+    fun setWorkoutXpEarned(id: Int, xp: Int, dayStart: Long): Int
+
+    @Query("SELECT xpAwardedOn FROM workout_log WHERE id = :id")
+    fun getWorkoutXpDay(id: Int): Long?
+
     @Query("SELECT * FROM workout_log WHERE username = :username AND exerciseName = :name ORDER BY id DESC LIMIT 1")
     fun getLatestWorkoutByName(username: String, name: String): WorkoutEntity?
 
@@ -138,6 +145,13 @@ interface GlarmToDao {
 
     @Query("UPDATE nutrition_log SET xpAwarded = :xp WHERE id = :id")
     fun setNutritionXp(id: Int, xp: Int): Int
+
+    /** Records the XP a meal earned and the day ([dayStart]) it was earned. */
+    @Query("UPDATE nutrition_log SET xpAwarded = :xp, xpAwardedOn = :dayStart WHERE id = :id")
+    fun setNutritionXpEarned(id: Int, xp: Int, dayStart: Long): Int
+
+    @Query("SELECT xpAwardedOn FROM nutrition_log WHERE id = :id")
+    fun getNutritionXpDay(id: Int): Long?
 
     // Routine Queries
     @Query("SELECT * FROM routine_log WHERE username = :username ORDER BY id ASC")

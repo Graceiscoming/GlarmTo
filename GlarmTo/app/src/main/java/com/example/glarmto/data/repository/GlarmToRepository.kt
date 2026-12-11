@@ -13,6 +13,7 @@ import com.example.glarmto.data.util.PasswordHasher
 import com.example.glarmto.data.preferences.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import com.example.glarmto.data.util.CalendarDayUtils
 import com.example.glarmto.data.util.HealthCalculator
 import com.example.glarmto.data.util.SetTime
 import kotlinx.coroutines.flow.emptyFlow
@@ -119,10 +120,11 @@ class GlarmToRepository(
     suspend fun insertWorkout(workout: WorkoutEntity, awardXp: Boolean = true) {
         val username = sessionManager.getCurrentUser() ?: return
         withContext(Dispatchers.IO) {
-            val id = dao.insertWorkout(workout.copy(username = username, xpAwarded = 0)).toInt()
+            val id = dao.insertWorkout(workout.copy(username = username, xpAwarded = 0, xpAwardedOn = 0)).toInt()
             if (awardXp) {
+                val day = CalendarDayUtils.localTodayStartMillis()
                 val earned = awardXP(XP_PER_SET)
-                if (earned > 0) dao.setWorkoutXp(id, earned)
+                if (earned > 0) dao.setWorkoutXpEarned(id, earned, day)
             }
         }
     }
@@ -131,8 +133,9 @@ class GlarmToRepository(
     suspend fun deleteWorkout(id: Int) {
         withContext(Dispatchers.IO) {
             val earned = dao.getWorkoutXp(id) ?: 0
+            val earnedOn = dao.getWorkoutXpDay(id) ?: 0L
             dao.deleteWorkout(id)
-            if (earned > 0) revokeXP(earned)
+            if (earned > 0) revokeXP(earned, earnedOn)
         }
     }
 
@@ -218,10 +221,11 @@ class GlarmToRepository(
     suspend fun insertNutrition(nutrition: NutritionEntity, awardXp: Boolean = true) {
         val username = sessionManager.getCurrentUser() ?: return
         withContext(Dispatchers.IO) {
-            val id = dao.insertNutrition(nutrition.copy(username = username, xpAwarded = 0)).toInt()
+            val id = dao.insertNutrition(nutrition.copy(username = username, xpAwarded = 0, xpAwardedOn = 0)).toInt()
             if (awardXp) {
+                val day = CalendarDayUtils.localTodayStartMillis()
                 val earned = awardXP(XP_PER_MEAL)
-                if (earned > 0) dao.setNutritionXp(id, earned)
+                if (earned > 0) dao.setNutritionXpEarned(id, earned, day)
             }
         }
     }
@@ -324,6 +328,7 @@ class GlarmToRepository(
                         sessionId = sessionId,
                         username = username,
                         xpAwarded = 0, // copying earns no XP, so deleting a copy must not take any back
+                        xpAwardedOn = 0,
                         loggedAtMillis = loggedAt
                     )
                 )
@@ -342,7 +347,7 @@ class GlarmToRepository(
             val list = dao.getNutritionBetween(username, s, e)
             for (n in list) {
                 dao.insertNutrition(
-                    n.copy(id = 0, dateInMillis = targetDayMillis, username = username, xpAwarded = 0)
+                    n.copy(id = 0, dateInMillis = targetDayMillis, username = username, xpAwarded = 0, xpAwardedOn = 0)
                 )
             }
         }
@@ -352,8 +357,9 @@ class GlarmToRepository(
     suspend fun deleteNutrition(id: Int) {
         withContext(Dispatchers.IO) {
             val earned = dao.getNutritionXp(id) ?: 0
+            val earnedOn = dao.getNutritionXpDay(id) ?: 0L
             dao.deleteNutrition(id)
-            if (earned > 0) revokeXP(earned)
+            if (earned > 0) revokeXP(earned, earnedOn)
         }
     }
 
@@ -557,9 +563,13 @@ class GlarmToRepository(
 
     /**
      * Mirrors [awardXP] when removing a set (10) or meal (5). Total XP never below 0.
-     * Daily XP bucket is reduced only when [UserEntity.lastXPDate] is still "today".
+     *
+     * Today's quota (dailyXPEarned) is given back only for XP that was earned today: [earnedOnDay] is the
+     * midnight of the day the removed row earned it. Deleting an older row (or one whose day is unknown, 0)
+     * takes the XP back but frees no quota, so it can't be used to earn past the daily cap.
+     * Leave [earnedOnDay] null to give back the quota whenever XP was earned today (the old behaviour).
      */
-    suspend fun revokeXP(amount: Int) = xpMutex.withLock {
+    suspend fun revokeXP(amount: Int, earnedOnDay: Long? = null) = xpMutex.withLock {
         val username = sessionManager.getCurrentUser() ?: return@withLock
         val user = dao.getUser(username).firstOrNull() ?: return@withLock
 
@@ -572,7 +582,8 @@ class GlarmToRepository(
 
         val newTotalXP = (user.xp - amount.toLong()).coerceAtLeast(0L)
 
-        val newDailyXP = if (user.lastXPDate >= startOfToday) {
+        val earnedToday = earnedOnDay == null || earnedOnDay == startOfToday
+        val newDailyXP = if (user.lastXPDate >= startOfToday && earnedToday) {
             (user.dailyXPEarned - amount).coerceAtLeast(0L)
         } else {
             user.dailyXPEarned

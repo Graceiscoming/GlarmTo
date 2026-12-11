@@ -11,5 +11,11 @@ data class NutritionEntity(
     val dateInMillis: Long,
     val username: String = "admin",
     /** XP this entry actually earned (0 if none), so deleting it takes back only that much. */
-    val xpAwarded: Int = 0
+    val xpAwarded: Int = 0,
+    /** Midnight of the day [xpAwarded] was earned; 0 = unknown (rows from before this was stored). */
+    val xpAwardedOn: Long = 0,
+    /** Grams of protein / carbohydrate / fat in this entry; 0 when not known. */
+    val protein: Int = 0,
+    val carbs: Int = 0,
+    val fat: Int = 0
 )

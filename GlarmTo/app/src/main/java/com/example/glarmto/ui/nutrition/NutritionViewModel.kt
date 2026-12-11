@@ -74,12 +74,16 @@ class NutritionViewModel(
         }
     }
 
-    fun addNutrition(foodName: String, calories: Int) {
+    /** Adds a meal to the selected day. Macros are grams; 0 means not known. */
+    fun addNutrition(foodName: String, calories: Int, protein: Int = 0, carbs: Int = 0, fat: Int = 0) {
         viewModelScope.launch {
             val nutrition = NutritionEntity(
                 foodName = foodName,
                 calories = calories,
-                dateInMillis = _selectedDate.value // Save to selected date
+                dateInMillis = _selectedDate.value, // Save to selected date
+                protein = protein.coerceAtLeast(0),
+                carbs = carbs.coerceAtLeast(0),
+                fat = fat.coerceAtLeast(0)
             )
             repository.insertNutrition(nutrition)
         }

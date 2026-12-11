@@ -2,13 +2,13 @@
 
 ## ผลล่าสุด
 
-รันหลังแก้ C1, H1–H4, M3, M4, M6–M10 ด้วย `.\gradlew testDebugUnitTest`:
+รันหลังแก้ C1, H1–H4, M1, M3–M10 ด้วย `.\gradlew testDebugUnitTest`:
 
 | รายการ | จำนวน |
 |---|---|
-| ไฟล์เทสต์ | 65 |
-| เทสต์ทั้งหมด | **558** |
-| ผ่าน | 558 |
+| ไฟล์เทสต์ | 66 |
+| เทสต์ทั้งหมด | **565** |
+| ผ่าน | 565 |
 | ล้มเหลว / error / ข้าม | 0 / 0 / 0 |
 | เวลา build+test | ~1 นาที (เมื่อ compile ไว้แล้ว) |
 
@@ -71,10 +71,11 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 ### ฐานข้อมูล / Repository / XP
 | ไฟล์ | # | ตรวจอะไร |
 |---|---|---|
-| `DatabaseMigrationTest` | 8 | migration ทุกขั้นถึง 14 บน SQLite จริง (รวม loggedAtMillis และ query เซสชันค้าง) |
+| `DatabaseMigrationTest` | 9 | migration ทุกขั้นถึง 15 บน SQLite จริง (รวม loggedAtMillis, query เซสชันค้าง, xpAwardedOn และมาโคร) |
 | `UnfinishedSessionTest` | 5 | เซสชันค้าง: กู้กลับ / ปิดให้ที่เซตสุดท้าย |
 | `GlarmToRepositoryTest`, `GlarmToRepositoryFeaturesTest` | 10, 8 | CRUD, ช่วงวัน, copy from yesterday, streak, stats |
 | `XpLedgerTest` | 23 | XP ต่อแถว, ลบแล้วหักคืนเท่าที่ได้, เพดาน 300, Mutex |
+| `XpDayAndMacrosTest` | 6 | ลบของเก่าไม่คืนโควต้าวันนี้, บันทึกวันที่ได้ XP, มาโครของมื้ออาหาร |
 | `XPLimitAndMidnightTest` | 4 | เพดานรายวันรีเซ็ตข้ามคืน |
 | `WorkoutSessionRestoreTest` | 5 | VM กู้เซสชัน, ไม่สร้างเซสชันซ้อน, นาฬิกาพักตามนาฬิกาจริง |
 | `ProfileSettingsTest` | 7 | บันทึกโปรไฟล์/เป้าแคลอรีไม่ทับ XP, เป้าที่ตั้งเองอยู่รอด, การบันทึกพร้อม XP ไม่หายทั้งคู่ |

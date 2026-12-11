@@ -294,4 +294,9 @@
     <string name="scanned_label">ฉลากที่สแกน</string>
     <string name="per_100g_suffix">(ต่อ 100g)</string>
     <string name="barcode_enter_calories_hint">พบสินค้า แต่ยังไม่มีข้อมูลโภชนาการ กรอกแคลอรี่จากซองแล้วระบบจะจำบาร์โค้ดนี้ไว้ให้</string>
+    <string name="protein_g">โปรตีน (g)</string>
+    <string name="carbs_g">คาร์บ (g)</string>
+    <string name="fat_g">ไขมัน (g)</string>
+    <string name="f_macros_eaten">กินไปแล้ว: โปรตีน %1$s g · คาร์บ %2$s g · ไขมัน %3$s g</string>
+    <string name="f_item_macros">โปรตีน %1$s g · คาร์บ %2$s g · ไขมัน %3$s g</string>
 </resources>

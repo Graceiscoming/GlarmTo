@@ -20,5 +20,7 @@ data class WorkoutEntity(
      * When the set was actually done (epoch ms), unlike [dateInMillis] which is midnight of the chosen day.
      * 0 = unknown (old rows with no session); read it through `performedAtMillis()` in `SetTime`.
      */
-    val loggedAtMillis: Long = 0
+    val loggedAtMillis: Long = 0,
+    /** Midnight of the day [xpAwarded] was earned; 0 = unknown (rows from before this was stored). */
+    val xpAwardedOn: Long = 0
 )

@@ -63,131 +63,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-fun parseVoiceCommand(command: String): Triple<String, String, String>? {
-    val lowerCommand = command.lowercase(Locale.getDefault()).trim()
-
-    // 1. Extract all numbers and context
-    val numberRegex = Regex("""(\d+(?:\.\d+)?)""")
-    val matches = numberRegex.findAll(lowerCommand).toList()
-    
-    if (matches.isEmpty()) return null
-
-    var weight = ""
-    var reps = ""
-
-    // Dictionary of units
-    val weightWords = listOf("kg", "kilo", "kilos", "กิโล", "โล", "ปอนด์", "lbs", "kg.")
-    val repWords = listOf("reps", "rep", "ครั้ง", "ที", "sets", "เซต")
-
-    // Find explicit matches first
-    val explicitWeights = mutableListOf<String>()
-    val explicitReps = mutableListOf<String>()
-    val unassignedNumbers = mutableListOf<String>()
-
-    for (match in matches) {
-        val numStr = match.value
-        val numIndex = match.range.last
-        // Extract substring after the number to check for unit (up to 15 chars)
-        val textAfter = lowerCommand.substring(numIndex + 1).take(15).trim()
-        val textBeforeStr = lowerCommand.substring(0, match.range.first).takeLast(15).trim()
-        
-        // Split to get the immediate next word
-        val nextWord = textAfter.split(Regex("""\s+""")).firstOrNull()?.replace(Regex("[^a-zก-๙]"), "") ?: ""
-        val prevWord = textBeforeStr.split(Regex("""\s+""")).lastOrNull()?.replace(Regex("[^a-zก-๙]"), "") ?: ""
-
-        val isWeightUnit = weightWords.any { nextWord.startsWith(it) }
-        val isRepUnit = repWords.any { nextWord.startsWith(it) }
-
-        // Also check if they said something like "100kg" without space
-        val attachedWeight = weightWords.any { textAfter.startsWith(it) }
-        val attachedRep = repWords.any { textAfter.startsWith(it) }
-
-        if (isWeightUnit || attachedWeight) {
-            explicitWeights.add(numStr)
-        } else if (isRepUnit || attachedRep) {
-            explicitReps.add(numStr)
-        } else {
-            unassignedNumbers.add(numStr)
-        }
-    }
-
-    // Assigning Numbers Rule
-    if (matches.size == 1) {
-        // Bodyweight fallback (only 1 number -> reps)
-        weight = explicitWeights.firstOrNull() ?: "0"
-        reps = explicitReps.firstOrNull() ?: unassignedNumbers.firstOrNull() ?: matches.first().value
-        if (explicitWeights.isNotEmpty() && explicitReps.isEmpty()) reps = "1" // e.g., "100kg hold"
-    } else {
-        weight = explicitWeights.firstOrNull() ?: ""
-        reps = explicitReps.firstOrNull() ?: ""
-
-        // If something is unassigned, use fallback max logic
-        if (weight.isEmpty() && unassignedNumbers.isNotEmpty()) {
-            val candidate = unassignedNumbers.removeAt(0)
-            if (reps.isEmpty() && unassignedNumbers.isNotEmpty()) {
-                // We have 2 unassigned. Use bigger = weight
-                val cand2 = unassignedNumbers.removeAt(0)
-                val f1 = candidate.toFloatOrNull() ?: 0f
-                val f2 = cand2.toFloatOrNull() ?: 0f
-                if (f1 > f2) {
-                    weight = candidate; reps = cand2
-                } else {
-                    weight = cand2; reps = candidate
-                }
-            } else {
-                weight = candidate 
-            }
-        }
-        if (reps.isEmpty() && unassignedNumbers.isNotEmpty()) {
-            reps = unassignedNumbers.removeAt(0)
-        }
-    }
-    
-    // Fallbacks just in case
-    if (weight.isEmpty()) weight = "0"
-    if (reps.isEmpty()) reps = "1"
-    
-    // Convert reps to whole number
-    reps = reps.substringBefore(".")
-
-    // 2. Extract words for Exercise (Remove all numbers and units)
-    var textOnly = lowerCommand.replace(numberRegex, " ")
-    val allUnits = weightWords + repWords + listOf("for", "with", "ทำ", "เล่น", "น้ำหนัก")
-    textOnly = textOnly.split(Regex("\\s+"))
-        .filter { word -> word.isNotBlank() && !allUnits.any { it.equals(word, ignoreCase = true) } }
-        .joinToString(" ")
-
-    // 3. Fuzzy match against ExercisePresets
-    var finalExercise = textOnly
-    val extractedWords = textOnly.split(" ").filter { it.length > 2 }
-    
-    if (textOnly.isNotBlank()) {
-        val bestMatch = com.example.glarmto.data.util.ExercisePresets.allExercises.maxByOrNull { preset ->
-            val pLower = preset.lowercase(Locale.getDefault())
-            if (pLower == textOnly) 1000
-            else if (pLower.contains(textOnly) || textOnly.contains(pLower)) 500
-            else {
-                val presetWords = pLower.split(" ")
-                extractedWords.count { presetWords.contains(it) } * 10
-            }
-        }
-        
-        val pLower = bestMatch?.lowercase(Locale.getDefault()) ?: ""
-        if (bestMatch != null && (pLower.contains(textOnly) || textOnly.contains(pLower))) {
-            finalExercise = bestMatch
-        } else {
-            // Capitalize first letters neatly
-            finalExercise = textOnly.split(" ").joinToString(" ") { 
-                if (it.isNotEmpty()) it.replaceFirstChar { char -> char.uppercase() } else ""
-            }
-        }
-    } else {
-        return null
-    }
-
-    return Triple(finalExercise, weight, reps)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutScreen() {
@@ -249,10 +124,6 @@ fun WorkoutScreen() {
 
     // Finish Workout Dialog State
     var showFinishDialog by remember { mutableStateOf(false) }
-    var finishSessionName by remember { mutableStateOf("") }
-    var finishNotes by remember { mutableStateOf("") }
-    var exhaustionLevel by remember { mutableStateOf(3) }
-    var satisfactionLevel by remember { mutableStateOf(3) }
 
     var isPipMode by remember { mutableStateOf(false) }
     
@@ -284,22 +155,7 @@ fun WorkoutScreen() {
     }
 
     if (isPipMode) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(androidx.compose.ui.graphics.Color(0xFF1E1E1E)),
-            contentAlignment = androidx.compose.ui.Alignment.Center
-        ) {
-            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.Timer, contentDescription = null, tint = androidx.compose.ui.graphics.Color.LightGray)
-                Text(
-                    text = String.format("%d:%02d", restTimeSeconds / 60, restTimeSeconds % 60),
-                    fontSize = 48.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = androidx.compose.ui.graphics.Color.White
-                )
-            }
-        }
+        PipRestTimer(restTimeSeconds)
         return
     }
 
@@ -487,178 +343,27 @@ fun WorkoutScreen() {
                     }
 
                     if (showFinishDialog) {
-                        val estimatedCalories = remember(elapsedSeconds, user) {
-                            user?.let { u ->
-                                CalorieBurnModel.estimateCaloriesBurned(
-                                    isMale = u.isMale,
-                                    age = u.age,
-                                    heightCm = u.height,
-                                    weightKg = u.weight,
-                                    durationMinutes = elapsedSeconds / 60.0
-                                )
-                            } ?: 0
-                        }
-                        AlertDialog(
-                            onDismissRequest = { showFinishDialog = false },
-                            title = { Text(stringResource(R.string.workout_summary), fontWeight = FontWeight.Bold) },
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    if (estimatedCalories > 0) {
-                                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-                                            Text(
-                                                stringResource(R.string.f_ai_estimated_calories_burned_kcal, estimatedCalories),
-                                                modifier = Modifier.padding(12.dp),
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                                            )
-                                        }
-                                    }
-                                    OutlinedTextField(
-                                        value = finishSessionName,
-                                        onValueChange = { finishSessionName = it },
-                                        label = { Text(stringResource(R.string.session_name_e_g_heavy_leg_day)) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    OutlinedTextField(
-                                        value = finishNotes,
-                                        onValueChange = { finishNotes = it },
-                                        label = { Text(stringResource(R.string.notes_how_did_it_go)) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        minLines = 3
-                                    )
-
-                                    Text(stringResource(R.string.exhaustion_level), fontWeight = FontWeight.SemiBold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        (1..5).forEach { level ->
-                                            Icon(
-                                                imageVector = Icons.Filled.Star,
-                                                contentDescription = null,
-                                                tint = if (level <= exhaustionLevel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                                modifier = Modifier.size(32.dp)
-                                                    .clickable { exhaustionLevel = level }
-                                            )
-                                        }
-                                    }
-
-                                    Text(stringResource(R.string.satisfaction_level), fontWeight = FontWeight.SemiBold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        (1..5).forEach { level ->
-                                            Icon(
-                                                imageVector = Icons.Filled.Star,
-                                                contentDescription = null,
-                                                tint = if (level <= satisfactionLevel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                                modifier = Modifier.size(32.dp)
-                                                    .clickable { satisfactionLevel = level }
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            confirmButton = {
-                                Button(onClick = {
-                                    viewModel.endWorkout(
-                                        name = finishSessionName,
-                                        notes = finishNotes,
-                                        exhaustion = exhaustionLevel,
-                                        satisfaction = satisfactionLevel
-                                    )
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showFinishDialog = false
-                                    finishSessionName = ""
-                                    finishNotes = ""
-                                    exhaustionLevel = 3
-                                    satisfactionLevel = 3
-                                    isShowingConfetti = true
-                                }) {
-                                    Text(stringResource(R.string.save_finish))
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { showFinishDialog = false }) {
-                                    Text(stringResource(R.string.cancel))
-                                }
+                        FinishWorkoutDialog(
+                            elapsedSeconds = elapsedSeconds,
+                            user = user,
+                            onDismiss = { showFinishDialog = false },
+                            onSave = { name, notes, exhaustion, satisfaction ->
+                                viewModel.endWorkout(name = name, notes = notes, exhaustion = exhaustion, satisfaction = satisfaction)
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showFinishDialog = false
+                                isShowingConfetti = true
                             }
                         )
                     }
 
-                    // Rest Timer UI
-                    AnimatedVisibility(
+                    RestTimerCard(
                         visible = isTimerRunning && restTimeSeconds > 0,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Timer, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        stringResource(R.string.resting),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    )
-                                }
-                                Spacer(Modifier.height(8.dp))
-
-                                val progress =
-                                    if (initialRestTime > 0) restTimeSeconds.toFloat() / initialRestTime.toFloat() else 0f
-                                LinearProgressIndicator(
-                                    progress = progress,
-                                    modifier = Modifier.fillMaxWidth().height(12.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-                                )
-
-                                Spacer(Modifier.height(12.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        stringResource(R.string.f_seconds_short, restTimeSeconds),
-                                        fontSize = 24.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TextButton(onClick = {
-                                            viewModel.cutRestTime(30)
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        }) {
-                                            Text(stringResource(R.string.n_30s))
-                                        }
-                                        TextButton(onClick = {
-                                            viewModel.addRestTime(30)
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        }) {
-                                            Text(stringResource(R.string.n_30s_2))
-                                        }
-                                        Button(
-                                            onClick = {
-                                                viewModel.stopRestTimer()
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                                        ) {
-                                            Text(stringResource(R.string.skip))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                        restTimeSeconds = restTimeSeconds,
+                        initialRestTime = initialRestTime,
+                        onCut = { viewModel.cutRestTime(30) },
+                        onAdd = { viewModel.addRestTime(30) },
+                        onSkip = { viewModel.stopRestTimer() }
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -972,169 +677,12 @@ fun WorkoutScreen() {
                 }
                 // Show Sessions
                 items(sessions) { session ->
-                    val sessionWorkouts = workoutsBySession[session.sessionId] ?: emptyList()
-
-                    var expanded by remember { mutableStateOf(false) }
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        session.sessionName.ifBlank { stringResource(R.string.f_session, session.sessionId) },
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    )
-                                    val mm = session.durationSeconds / 60
-                                    val ss = session.durationSeconds % 60
-                                    Text(
-                                        stringResource(R.string.f_sets_duration_min_sec, sessionWorkouts.size, mm, ss),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontSize = 14.sp
-                                    )
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (session.exhaustionLevel > 0) {
-                                        Icon(
-                                            Icons.Filled.Star,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(14.dp),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                        Text(
-                                            session.exhaustionLevel.toString(),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                    }
-                                    Icon(
-                                        imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                        contentDescription = stringResource(R.string.expand)
-                                    )
-                                }
-                            }
-
-                            AnimatedVisibility(visible = expanded) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    if (session.notes.isNotBlank()) {
-                                        Text(
-                                            stringResource(R.string.notes),
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
-                                        )
-                                        Text(
-                                            session.notes,
-                                            fontSize = 14.sp,
-                                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
-                                        )
-                                        Divider(
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.1f
-                                            )
-                                        )
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column {
-                                            Text(
-                                                stringResource(R.string.exhaustion),
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.outline
-                                            )
-                                            Row {
-                                                (1..5).forEach { i ->
-                                                    Icon(
-                                                        Icons.Filled.Star,
-                                                        null,
-                                                        modifier = Modifier.size(12.dp),
-                                                        tint = if (i <= session.exhaustionLevel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        Column {
-                                            Text(
-                                                stringResource(R.string.satisfaction),
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.outline
-                                            )
-                                            Row {
-                                                (1..5).forEach { i ->
-                                                    Icon(
-                                                        Icons.Filled.Star,
-                                                        null,
-                                                        modifier = Modifier.size(12.dp),
-                                                        tint = if (i <= session.satisfactionLevel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Divider(
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.1f
-                                        )
-                                    )
-
-                                    sessionWorkouts.forEach { workout ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column {
-                                                Text(
-                                                    workout.exerciseName,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                                val rpeTxt =
-                                                    workout.rpe?.let { pr -> " · RPE $pr" } ?: ""
-                                                Text(
-                                                    stringResource(R.string.f_kg_x_reps_3, workout.weight, workout.reps, rpeTxt),
-                                                    fontSize = 14.sp
-                                                )
-                                            }
-                                            if (isWorkoutDateValid) {
-                                                IconButton(onClick = {
-                                                    viewModel.deleteWorkout(
-                                                        workout.id
-                                                    )
-                                                }) {
-                                                    Icon(
-                                                        Icons.Filled.Delete,
-                                                        contentDescription = stringResource(R.string.delete),
-                                                        tint = MaterialTheme.colorScheme.error,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        if (workout != sessionWorkouts.last()) Divider(
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.2f
-                                            )
-                                        )
-                                    }
-                                    Spacer(Modifier.height(8.dp))
-                                }
-                            }
-                        }
-                    }
+                    SessionCard(
+                        session = session,
+                        sessionWorkouts = workoutsBySession[session.sessionId] ?: emptyList(),
+                        canDelete = isWorkoutDateValid,
+                        onDelete = { viewModel.deleteWorkout(it) }
+                    )
                 }
 
                 // Show Uncategorized (any workouts whose sessionId was NOT in the sessions list)
@@ -1229,62 +777,21 @@ fun WorkoutScreen() {
         }
 
         if (showRoutineDialog && customRoutines.isNotEmpty()) {
-            AlertDialog(
-                onDismissRequest = { showRoutineDialog = false },
-                title = { Text(stringResource(R.string.select_a_routine)) },
-                text = {
-                    LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                        items(customRoutines) { routine ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clickable {
-                                        val exercises = routine.exercises.split("|")
-                                        if (exercises.isNotEmpty()) {
-                                            exerciseName = exercises.first()
-                                            routineQueue = exercises.drop(1)
-                                        }
-                                        showRoutineDialog = false
-                                    },
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                            ) {
-                                Text(
-                                    text = routine.routineName,
-                                    modifier = Modifier.padding(16.dp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
+            RoutinePickerDialog(
+                routines = customRoutines,
+                onPick = { exercises ->
+                    if (exercises.isNotEmpty()) {
+                        exerciseName = exercises.first()
+                        routineQueue = exercises.drop(1)
                     }
+                    showRoutineDialog = false
                 },
-                confirmButton = {
-                    TextButton(onClick = { showRoutineDialog = false }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                }
+                onDismiss = { showRoutineDialog = false }
             )
         }
 
         if (isShowingConfetti) {
-            val party = Party(
-                speed = 0f,
-                maxSpeed = 30f,
-                damping = 0.9f,
-                spread = 360,
-                colors = listOf(0xfce18a, 0xff726d, 0xf4306d, 0xb48def),
-                emitter = Emitter(duration = 100, TimeUnit.MILLISECONDS).max(100),
-                position = nl.dionsegijn.konfetti.core.Position.Relative(0.5, 0.3)
-            )
-            KonfettiView(
-                modifier = Modifier.fillMaxSize(),
-                parties = listOf(party),
-            )
-            LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(2000)
-                isShowingConfetti = false
-            }
+            ConfettiBurst(onDone = { isShowingConfetti = false })
         }
     }
 }

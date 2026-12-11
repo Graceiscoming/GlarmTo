@@ -47,14 +47,23 @@
 
 ## 🟠 High
 
-### H1. เซตแสดงซ้ำใน "Uncategorized sets" (ยืนยันจากโค้ด, ควรดูบนเครื่อง)
+### H1. เซตแสดงซ้ำใน "Uncategorized sets" ✅ แก้แล้ว
+
+> **แก้แล้ว:** ทั้งสองหน้าจอใช้ `SessionGrouping.unmatchedSessionIds(workoutsBySession.keys, sessions)` (`data/util/SessionGrouping.kt`)
+> ซึ่งคำนวณจากรายการเซสชันโดยตรง เทสต์: `SessionGroupingTest` (4) ยังไม่ได้ดูบนเครื่องจริง
+
+รายละเอียดเดิมของปัญหา:
 - **ที่:** `ui/workout/WorkoutScreen.kt` 997–1173, `ui/history/HistoryScreen.kt` 52, 145, 219
 - `matchedSessionIds.add(...)` อยู่**ใน lambda ของ `items { }`** ซึ่ง LazyColumn เรียกทีหลังตอนวาดแต่ละแถว
   แต่ `unmatchedIds = workoutsBySession.keys.filter { it !in matchedSessionIds }` ถูกคำนวณ**ตอนสร้าง DSL** ซึ่งตอนนั้น set ยังว่าง
   ⇒ ทุก sessionId ถูกถือว่า "ไม่ตรง" เซตของทุกเซสชันจะไปโผล่ซ้ำในการ์ด Uncategorized
 - **แนวทางแก้:** คำนวณนอก LazyColumn: `val sessionIds = sessions.map { it.sessionId }.toSet()` แล้ว `unmatched = workouts.filter { it.sessionId !in sessionIds }`
 
-### H2. คิว AI Workout เลื่อนท่าไม่ได้ถ้าผู้ใช้ไม่มี routine (ยืนยันแล้ว)
+### H2. คิว AI Workout เลื่อนท่าไม่ได้ถ้าผู้ใช้ไม่มี routine ✅ แก้แล้ว
+
+> **แก้แล้ว:** ปุ่มแสดงเมื่อ `customRoutines.isNotEmpty() || routineQueue.isNotEmpty()` (ยังไม่มีเทสต์ UI และยังไม่ได้ลองบนเครื่อง)
+
+รายละเอียดเดิมของปัญหา:
 - **ที่:** `ui/workout/WorkoutScreen.kt` ~753
 - ปุ่ม Load routine / Next ถูกแสดงภายใต้ `if (customRoutines.isNotEmpty())` แต่ AI Workout ก็ใช้ `routineQueue` เดียวกัน
   ผู้ใช้ใหม่ที่ไม่เคยสร้าง routine จะเห็นแค่ท่าแรกของแผน AI
@@ -187,7 +196,7 @@
 ## ลำดับการแก้ที่แนะนำ
 
 1. ~~C1~~ แก้แล้ว — เหลือเรื่องบัญชีเก่าที่รหัสว่างไปแล้ว
-2. **H1, H2** — แก้ง่าย ผู้ใช้เห็นชัด
+2. ~~H1, H2~~ แก้แล้ว
 3. **M3** (ใช้วิธีเดียวกับ C1: update เฉพาะคอลัมน์)
 4. **H3, H4** — ต้องมี migration/ออกแบบเพิ่ม
 5. M ที่เหลือ และ L ตามสะดวก (L6 อัปเดต CLAUDE.md ทำได้ทันที)

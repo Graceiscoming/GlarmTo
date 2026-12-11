@@ -84,6 +84,7 @@
 | `ProductDataset.kt` | parser ของ `thai_products.tsv` + `AssetProductDataset` |
 | `ProductLookup.kt` | `ProductSource`, `LookupResult`, ลำดับการค้น mine → cache → bundled → online |
 | `RecoveryCalculator.kt` | โมเดลความล้ากล้ามเนื้อ 48 ชม. |
+| `SessionGrouping.kt` | หาเซตที่ไม่อยู่ในเซสชันใดบนจอ (การ์ด Uncategorized ใน Workout/History) |
 | `TodayTracker.kt` | "วันนี้" ที่เปลี่ยนตามปฏิทิน |
 | `WorkoutGenerator.kt` (284) | ตัวสร้างแผนซ้อมออฟไลน์ + progressive overload |
 
@@ -155,7 +156,7 @@
 
 | ที่อยู่ | หน้าที่ |
 |---|---|
-| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 59 ไฟล์ (รวม 526 เทสต์) |
+| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 60 ไฟล์ (รวม 530 เทสต์) |
 | `app/src/test/java/com/example/glarmto/testsupport/` | 3 ไฟล์: `RecordingFakeGlarmToDao`, `StaticFakeSessionManager`/`MutableFakeSessionManager`, `MainDispatcherRule`, ตัวอ่าน strings.xml จริง (`StringFiles`, `XmlTexts`, `TestTexts`) |
 | `app/src/test/java/com/example/glarmto/ui/workout/VoiceCommandParserTest.kt` | เทสต์ `parseVoiceCommand` |
 | `app/src/test/resources/robolectric.properties` | `sdk=35` |

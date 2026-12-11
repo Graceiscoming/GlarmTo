@@ -2,13 +2,13 @@
 
 ## ผลล่าสุด
 
-รันหลังแก้ C1 (ต่อจาก commit dc54072) ด้วย `.\gradlew testDebugUnitTest`:
+รันหลังแก้ C1, H1, H2 ด้วย `.\gradlew testDebugUnitTest`:
 
 | รายการ | จำนวน |
 |---|---|
-| ไฟล์เทสต์ | 59 |
-| เทสต์ทั้งหมด | **526** |
-| ผ่าน | 526 |
+| ไฟล์เทสต์ | 60 |
+| เทสต์ทั้งหมด | **530** |
+| ผ่าน | 530 |
 | ล้มเหลว / error / ข้าม | 0 / 0 / 0 |
 | เวลา build+test | ~1 นาที (เมื่อ compile ไว้แล้ว) |
 
@@ -96,6 +96,7 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 | `ExerciseClassificationTest`, `ExercisePresetsTest` | 12, 3 | `classify` และ preset |
 | `HealthCalculatorGoalsTest`, `MacroGramsTest`, `PlateCalculatorTest` | 3, 3, 3 | TDEE, มาโคร, แผ่นน้ำหนัก |
 | `RoutineLogicTest` | 3 | routine |
+| `SessionGroupingTest` | 4 | เซตไหนเข้าการ์ด Uncategorized |
 | `ui/workout/VoiceCommandParserTest` | 11 | `parseVoiceCommand` ไทย/อังกฤษ |
 
 ### บาร์โค้ด / สินค้า
@@ -125,8 +126,7 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 ## ช่องโหว่ของการทดสอบ (สิ่งที่ยังไม่มีเทสต์)
 
 - หน้าจอ Onboarding เอง (เทสต์ครอบที่ repository/DAO แล้ว แต่ยังไม่มี UI test ว่าหน้าจอเรียกเมธอดที่ถูก)
-- หน้า Workout/History ส่วน "Uncategorized sets" (บั๊กแสดงซ้ำ)
-- การเลื่อนคิว routine/AI workout เมื่อไม่มี routine
+- การเลื่อนคิว routine/AI workout บนหน้าจอ (ไม่มี UI test)
 - นาฬิกาพักและ PiP
 - กล้อง/ML Kit จริง (เทสต์ได้แค่ส่วน logic รอบๆ)
 - เทสต์บนเครื่องจริงทั้งหมด

@@ -1,5 +1,6 @@
 package com.example.glarmto.ui.history
 
+import com.example.glarmto.data.util.SessionGrouping
 import com.example.glarmto.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -49,7 +50,6 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
     val nutrition by viewModel.nutrition.collectAsState()
 
     val workoutsBySession = workouts.groupBy { it.sessionId }
-    val matchedSessionIds = mutableSetOf<Int?>()
 
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
@@ -142,7 +142,6 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                             }
                             items(dailySessions) { session ->
                                 val sessionWorkouts = workoutsBySession[session.sessionId] ?: emptyList()
-                                matchedSessionIds.add(session.sessionId)
                                 var expanded by remember { mutableStateOf(false) }
                                 
                                 Card(
@@ -216,7 +215,7 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                         }
 
                         // Show Uncategorized
-                        val unmatchedIds = workoutsBySession.keys.filter { it !in matchedSessionIds }
+                        val unmatchedIds = SessionGrouping.unmatchedSessionIds(workoutsBySession.keys, sessions)
                         if (unmatchedIds.isNotEmpty()) {
                             val allUnmatched = unmatchedIds.flatMap { workoutsBySession[it] ?: emptyList() }
                             val groupedUnmatched = if (isMonthly) {

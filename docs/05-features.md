@@ -94,7 +94,7 @@ VM ยังคำนวณ `radarChartData` (สมดุลกล้ามเ�
   - **Copy last** → เติมฟอร์มจากเซตล่าสุดในรายการ
   - **Copy all sets from yesterday** → `repository.copyWorkoutsFromPreviousDay` (ไม่ได้ XP)
 - ไมโครโฟน → ดูหัวข้อ 5.5
-- ปุ่ม Load routine / Next (แสดงเมื่อผู้ใช้มี routine อย่างน้อย 1 อัน) → เลือก routine แล้วเติมชื่อท่าแรก ส่วนที่เหลือเข้าคิว `routineQueue` กดอีกครั้งเพื่อเลื่อนไปท่าถัดไป
+- ปุ่ม Load routine / Next (แสดงเมื่อผู้ใช้มี routine อย่างน้อย 1 อัน หรือมีคิวจาก AI Workout ค้างอยู่) → เลือก routine แล้วเติมชื่อท่าแรก ส่วนที่เหลือเข้าคิว `routineQueue` กดอีกครั้งเพื่อเลื่อนไปท่าถัดไป
 - รายการ "Current session sets" แสดงเฉพาะเซตของเซสชันนี้ พร้อม 1RM และ RPE
 
 ### 5.4 นาฬิกาพัก + Picture-in-Picture

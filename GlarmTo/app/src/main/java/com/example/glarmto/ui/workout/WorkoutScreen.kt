@@ -1,5 +1,6 @@
 package com.example.glarmto.ui.workout
 
+import com.example.glarmto.data.util.SessionGrouping
 import androidx.compose.ui.platform.LocalConfiguration
 import com.example.glarmto.data.util.ResourceTexts
 import com.example.glarmto.R
@@ -750,7 +751,8 @@ fun WorkoutScreen() {
                                     Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.voice_log), tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
-                            if (customRoutines.isNotEmpty()) {
+                            // The queue is also filled by the AI workout, so show Next even without saved routines.
+                            if (customRoutines.isNotEmpty() || routineQueue.isNotEmpty()) {
                                 TextButton(onClick = {
                                     if (routineQueue.isNotEmpty()) {
                                         exerciseName = routineQueue.first()
@@ -995,7 +997,6 @@ fun WorkoutScreen() {
                 }
             } else {
                 val workoutsBySession = workouts.groupBy { it.sessionId }
-                val matchedSessionIds = mutableSetOf<Int?>()
 
                 item {
                     Text(stringResource(R.string.logged_sessions), fontWeight = FontWeight.SemiBold)
@@ -1003,7 +1004,6 @@ fun WorkoutScreen() {
                 // Show Sessions
                 items(sessions) { session ->
                     val sessionWorkouts = workoutsBySession[session.sessionId] ?: emptyList()
-                    matchedSessionIds.add(session.sessionId)
 
                     var expanded by remember { mutableStateOf(false) }
                     Card(
@@ -1169,7 +1169,7 @@ fun WorkoutScreen() {
                 }
 
                 // Show Uncategorized (any workouts whose sessionId was NOT in the sessions list)
-                val unmatchedIds = workoutsBySession.keys.filter { it !in matchedSessionIds }
+                val unmatchedIds = SessionGrouping.unmatchedSessionIds(workoutsBySession.keys, sessions)
                 if (unmatchedIds.isNotEmpty()) {
                     item {
                         var expanded by remember { mutableStateOf(false) }

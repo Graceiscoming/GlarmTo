@@ -76,9 +76,7 @@ fun NutritionScreen() {
     } ?: Triple(0, 0, 0)
 
     val isNutritionDateValid = remember(selectedDate, today) {
-        val (start, end) = CalendarDayUtils.nutritionEditableLocalRange(today)
-        val day = CalendarDayUtils.normalizeToLocalDayStart(selectedDate)
-        day in start..end
+        CalendarDayUtils.isEditableDay(selectedDate, today)
     }
 
     var activeScannerMode by remember { mutableStateOf<ScannerMode?>(null) }
@@ -135,7 +133,8 @@ fun NutritionScreen() {
         selectableDates = object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 val localDay = CalendarDayUtils.localDayStartFromMaterialPickerUtc(utcTimeMillis)
-                return CalendarDayUtils.isMillisInNutritionEditableRange(localDay)
+                // Older days can be opened to look at (read-only); future days can't be picked.
+                return CalendarDayUtils.isNotFutureDay(localDay)
             }
         }
     )

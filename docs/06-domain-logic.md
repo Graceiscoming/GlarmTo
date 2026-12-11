@@ -133,7 +133,7 @@ kcal = −31.1504 − 0.9027·[ชาย] + 0.4986·อายุ − 0.1970·ส
 - `localTodayStartMillis()`, `normalizeToLocalDayStart(ms)` → 00:00 ตามเวลาเครื่อง
 - `localDayStartFromMaterialPickerUtc(ms)`: DatePicker ของ Material3 คืน 00:00 **UTC** ของวันที่เลือก ฟังก์ชันนี้อ่านปี/เดือน/วันแบบ UTC แล้วสร้าง 00:00 ของวันเดียวกันในเวลาท้องถิ่น
   (ถ้าไม่แปลง คนในไทย UTC+7 จะได้วันผิดในบางกรณี) **ทุกครั้งที่รับค่าจาก DatePicker ต้องผ่านฟังก์ชันนี้**
-- `nutritionEditableLocalRange(today)` = [วันนี้ 00:00, วันนี้ + 8 วัน − 1 ms] และ `isMillisInNutritionEditableRange`
+- `editableLocalRange(today)` = [00:00 ของ 7 วันก่อน, วันนี้ 23:59:59.999] (เลื่อนตามปฏิทิน ไม่พังวัน DST) ใช้ทุกหน้า; `isEditableDay(millis)` เช็กว่าอยู่ในช่วง; `isNotFutureDay` ใช้กับปฏิทิน; ค่าคงที่ `EDITABLE_DAYS_BACK = 7`
 
 ## TodayTracker
 ดู [02-architecture.md](02-architecture.md#ระบบ-วันนี้-ที่ตามปฏิทิน)

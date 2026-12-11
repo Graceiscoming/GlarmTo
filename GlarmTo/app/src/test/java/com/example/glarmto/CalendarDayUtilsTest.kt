@@ -11,17 +11,18 @@ import java.util.TimeZone
 class CalendarDayUtilsTest {
 
     @Test
-    fun `nutrition editable range ends at last millisecond of day 8 across a DST change`() {
+    fun `edit window starts 7 calendar days back and ends tonight across a DST change`() {
         val original = TimeZone.getDefault()
         try {
-            // 2025-11-02 is a 25-hour day in New York (clocks go back).
+            // 2025-11-02 is a 25-hour day in New York (clocks go back), inside the window.
             TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
-            val start = Calendar.getInstance().apply { clear(); set(2025, Calendar.NOVEMBER, 2) }.timeInMillis
-            val expectedEnd = Calendar.getInstance().apply { clear(); set(2025, Calendar.NOVEMBER, 10) }.timeInMillis - 1
+            val today = Calendar.getInstance().apply { clear(); set(2025, Calendar.NOVEMBER, 5) }.timeInMillis
+            val expectedStart = Calendar.getInstance().apply { clear(); set(2025, Calendar.OCTOBER, 29) }.timeInMillis
+            val expectedEnd = Calendar.getInstance().apply { clear(); set(2025, Calendar.NOVEMBER, 6) }.timeInMillis - 1
 
-            val (rangeStart, rangeEnd) = CalendarDayUtils.nutritionEditableLocalRange(start)
+            val (rangeStart, rangeEnd) = CalendarDayUtils.editableLocalRange(today)
 
-            assertEquals(start, rangeStart)
+            assertEquals(expectedStart, rangeStart)
             assertEquals(expectedEnd, rangeEnd)
         } finally {
             TimeZone.setDefault(original)
@@ -41,21 +42,26 @@ class CalendarDayUtilsTest {
         assertEquals(0, c.get(Calendar.MINUTE))
     }
 
+    private fun daysFrom(day: Long, n: Int) =
+        Calendar.getInstance().apply { timeInMillis = day; add(Calendar.DAY_OF_YEAR, n) }.timeInMillis
+
     @Test
-    fun `nutritionEditableLocalRange spans eight local days inclusive`() {
-        val (start, end) = CalendarDayUtils.nutritionEditableLocalRange()
-        assertTrue(end >= start)
-        val spanMs = end - start + 1
-        val eightDaysMs = 8L * 24 * 60 * 60 * 1000
-        assertEquals(eightDaysMs, spanMs)
+    fun `today and the 7 days before are editable, not day 8 back or tomorrow`() {
+        val today = CalendarDayUtils.localTodayStartMillis()
+        assertTrue(CalendarDayUtils.isEditableDay(today, today))
+        assertTrue("late tonight", CalendarDayUtils.isEditableDay(daysFrom(today, 1) - 1, today))
+        assertTrue(CalendarDayUtils.isEditableDay(daysFrom(today, -1) + 5 * 60 * 60 * 1000L, today))
+        assertTrue(CalendarDayUtils.isEditableDay(daysFrom(today, -7), today))
+        assertFalse(CalendarDayUtils.isEditableDay(daysFrom(today, -8), today))
+        assertFalse(CalendarDayUtils.isEditableDay(daysFrom(today, 1), today))
     }
 
     @Test
-    fun `isMillisInNutritionEditableRange rejects past local days`() {
-        val (start, _) = CalendarDayUtils.nutritionEditableLocalRange()
-        val past = start - (24 * 60 * 60 * 1000L)
-        assertFalse(CalendarDayUtils.isMillisInNutritionEditableRange(past))
-        assertTrue(CalendarDayUtils.isMillisInNutritionEditableRange(start))
+    fun `date pickers allow past days but not future ones`() {
+        val today = CalendarDayUtils.localTodayStartMillis()
+        assertTrue(CalendarDayUtils.isNotFutureDay(today, today))
+        assertTrue(CalendarDayUtils.isNotFutureDay(daysFrom(today, -400), today))
+        assertFalse(CalendarDayUtils.isNotFutureDay(daysFrom(today, 1), today))
     }
 
     @Test

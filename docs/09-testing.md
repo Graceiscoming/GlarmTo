@@ -2,11 +2,11 @@
 
 ## ผลล่าสุด
 
-รันหลังแก้ C1, H1–H4, M1, M3–M10 ด้วย `.\gradlew testDebugUnitTest`:
+รันหลังแก้ C1, H1–H4, M1–M10 ด้วย `.\gradlew testDebugUnitTest`:
 
 | รายการ | จำนวน |
 |---|---|
-| ไฟล์เทสต์ | 66 |
+| ไฟล์เทสต์ | 67 |
 | เทสต์ทั้งหมด | **565** |
 | ผ่าน | 565 |
 | ล้มเหลว / error / ข้าม | 0 / 0 / 0 |
@@ -86,7 +86,7 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 | ไฟล์ | # | ตรวจอะไร |
 |---|---|---|
 | `DayRolloverViewModelTest` | 14 | ข้ามเที่ยงคืนแล้ว "วันนี้" ของทุก VM เลื่อนตาม |
-| `TodayTrackerTest`, `CalendarDayUtilsTest` | 11, 5 | TodayTracker, แปลงวันจาก DatePicker |
+| `TodayTrackerTest`, `CalendarDayUtilsTest` | 11, 5 | TodayTracker, แปลงวันจาก DatePicker, ช่วงแก้ไข 7 วันย้อนหลัง (รวมวัน DST) |
 | `*ViewModelRobolectricTest` (Calculator, Dashboard, History, Nutrition, Routine, Workout) | 1–2 ต่อไฟล์ | smoke test ว่า VM ทำงานกับ repository |
 | `RecoveryViewModelTest` | 11 | % ฟื้นตัว + คำแนะนำ |
 

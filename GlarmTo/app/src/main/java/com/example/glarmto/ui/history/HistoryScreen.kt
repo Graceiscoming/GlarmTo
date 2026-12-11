@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
+import com.example.glarmto.data.util.CalendarDayUtils
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -200,8 +201,10 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                                                             Text(workout.exerciseName, fontWeight = FontWeight.SemiBold)
                                                             Text(stringResource(R.string.f_kg_x_reps, workout.weight, workout.reps), fontSize = 14.sp)
                                                         }
-                                                        IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
-                                                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                        if (CalendarDayUtils.isEditableDay(workout.dateInMillis)) {
+                                                            IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
+                                                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                            }
                                                         }
                                                     }
                                                     if (workout != sessionWorkouts.last()) Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
@@ -267,8 +270,10 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                                                                     Text(workout.exerciseName, fontWeight = FontWeight.SemiBold)
                                                                     Text(stringResource(R.string.f_kg_x_reps, workout.weight, workout.reps), fontSize = 14.sp)
                                                                 }
-                                                                IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
-                                                                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                                if (CalendarDayUtils.isEditableDay(workout.dateInMillis)) {
+                                                                    IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
+                                                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                                    }
                                                                 }
                                                             }
                                                             if (workout != dailyUnmatched.last()) Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))

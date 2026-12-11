@@ -57,6 +57,7 @@ import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import com.example.glarmto.data.util.CalendarDayUtils
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -301,23 +302,18 @@ fun WorkoutScreen() {
         return
     }
 
+    // Same window as every other screen: today and the 7 days before (CalendarDayUtils.editableLocalRange).
     val isWorkoutDateValid = remember(selectedDate) {
-        val cal = Calendar.getInstance()
-        val todayStart = cal.apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        // Step by calendar days, not 24-hour blocks, so days with a clock change are handled.
-        val todayEnd = Calendar.getInstance().apply { timeInMillis = todayStart; add(Calendar.DAY_OF_YEAR, 1) }.timeInMillis - 1
-        val yesterdayStart = Calendar.getInstance().apply { timeInMillis = todayStart; add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
-        selectedDate in yesterdayStart..todayEnd
+        CalendarDayUtils.isEditableDay(selectedDate)
     }
 
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selectedDate
+        initialSelectedDateMillis = selectedDate,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                CalendarDayUtils.isNotFutureDay(CalendarDayUtils.localDayStartFromMaterialPickerUtc(utcTimeMillis))
+        }
     )
 
     val focusManager = LocalFocusManager.current

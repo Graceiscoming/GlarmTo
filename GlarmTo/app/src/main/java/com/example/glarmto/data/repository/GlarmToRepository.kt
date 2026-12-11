@@ -262,6 +262,27 @@ class GlarmToRepository(
         GlarmToExport.toJson(username, user, workouts, nutrition, water, sessions, routines)
     }
 
+    /** What the home-screen widget shows for today. */
+    data class TodaySummary(
+        val sets: Int, val caloriesEaten: Int, val calorieGoal: Int,
+        val waterMl: Int, val waterGoalMl: Int, val streakDays: Int
+    )
+
+    /** Today's totals for the logged-in user, or null when nobody is logged in. */
+    suspend fun getTodaySummary(): TodaySummary? = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext null
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext null
+        val (start, end) = getDayRange(Calendar.getInstance())
+        TodaySummary(
+            sets = dao.getWorkoutsBetween(username, start, end).size,
+            caloriesEaten = dao.getNutritionBetween(username, start, end).sumOf { it.calories },
+            calorieGoal = user.dailyGoal,
+            waterMl = dao.getWaterForDate(start, end, username).firstOrNull().orEmpty().sumOf { it.amountMl },
+            waterGoalMl = user.dailyWaterGoalMl,
+            streakDays = getTrainingStreakDays()
+        )
+    }
+
     /** How many rows an import added (rows already in the app are skipped, not counted). */
     data class ImportSummary(val workouts: Int, val meals: Int, val water: Int, val sessions: Int, val routines: Int)
 

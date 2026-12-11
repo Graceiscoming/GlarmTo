@@ -322,4 +322,7 @@
     <string name="import_json">Import JSON backup</string>
     <string name="f_import_done">Imported %1$s sets, %2$s meals, %3$s water entries, %4$s sessions and %5$s routines.</string>
     <string name="import_failed">This file could not be imported. Pick a JSON file made with Export JSON.</string>
+    <string name="f_widget_sets_streak">Today: %1$s sets · Streak %2$s days</string>
+    <string name="f_widget_kcal">Eaten: %1$s / %2$s kcal</string>
+    <string name="f_widget_water">Water: %1$s / %2$s ml</string>
 </resources>

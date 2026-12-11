@@ -1,6 +1,10 @@
 package com.example.glarmto
 
 import android.os.Bundle
+import com.example.glarmto.ui.widget.GlarmToWidget
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -54,6 +58,14 @@ import android.os.Build
  * determines the initial destination based on user authentication state.
  */
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        // Leaving the app: refresh the home-screen widget with whatever was logged.
+        lifecycleScope.launch {
+            runCatching { GlarmToWidget().updateAll(applicationContext) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

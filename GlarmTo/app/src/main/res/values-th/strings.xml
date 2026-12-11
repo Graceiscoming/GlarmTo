@@ -322,4 +322,7 @@
     <string name="import_json">นำเข้าข้อมูลสำรอง JSON</string>
     <string name="f_import_done">นำเข้าแล้ว: %1$s เซต, %2$s มื้อ, น้ำ %3$s รายการ, %4$s เซสชัน และ %5$s routine</string>
     <string name="import_failed">นำเข้าไฟล์นี้ไม่ได้ กรุณาเลือกไฟล์ JSON ที่ได้จากปุ่ม Export JSON</string>
+    <string name="f_widget_sets_streak">วันนี้: %1$s เซต · ต่อเนื่อง %2$s วัน</string>
+    <string name="f_widget_kcal">กินแล้ว: %1$s / %2$s kcal</string>
+    <string name="f_widget_water">น้ำ: %1$s / %2$s ml</string>
 </resources>

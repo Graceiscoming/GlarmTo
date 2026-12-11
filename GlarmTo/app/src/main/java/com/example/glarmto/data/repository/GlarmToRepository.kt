@@ -12,6 +12,7 @@ import com.example.glarmto.data.util.PasswordHasher
 import com.example.glarmto.data.preferences.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import com.example.glarmto.data.util.HealthCalculator
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.sync.Mutex
@@ -432,6 +433,47 @@ class GlarmToRepository(
         updated > 0
     }
 
+    /**
+     * Saves the Profile tab form, changing only its own columns (XP and the password are kept).
+     * The calorie goal is recalculated only when an input to the TDEE formula changed, so a goal the
+     * user typed in on the Nutrition screen survives saving unrelated settings such as rest time.
+     * Returns false when no user is logged in or the row does not exist.
+     */
+    suspend fun saveProfileSettings(
+        age: Int,
+        weight: Double,
+        height: Double,
+        isMale: Boolean,
+        restSeconds: Int,
+        workoutDays: Int,
+        goal: String,
+        macroProteinPct: Int,
+        macroCarbPct: Int,
+        macroFatPct: Int,
+        dailyWaterGoalMl: Int
+    ): Boolean = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext false
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext false
+        val tdeeInputsChanged = user.age != age || user.weight != weight || user.height != height ||
+            user.isMale != isMale || user.workoutDays != workoutDays || user.goal != goal
+        val dailyGoal = if (tdeeInputsChanged) {
+            HealthCalculator.calculateTdee(age, weight, height, isMale, workoutDays, goal)
+        } else {
+            user.dailyGoal
+        }
+        dao.updateProfileSettings(
+            username, age, weight, height, isMale, dailyGoal, restSeconds, workoutDays, goal,
+            macroProteinPct.coerceIn(0, 100), macroCarbPct.coerceIn(0, 100), macroFatPct.coerceIn(0, 100),
+            dailyWaterGoalMl.coerceIn(500, 10000)
+        ) > 0
+    }
+
+    /** Changes only the daily calorie goal of the logged-in user. */
+    suspend fun updateDailyGoal(dailyGoal: Int): Boolean = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext false
+        dao.updateDailyGoal(username, dailyGoal) > 0
+    }
+
     fun logout() {
         sessionManager.logoutUser()
     }
@@ -471,12 +513,7 @@ class GlarmToRepository(
         val newTotalXP = user.xp + xpToAward
         val newDailyXP = currentDailyXP + xpToAward
 
-        dao.updateUser(user.copy(
-            xp = newTotalXP,
-            level = LevelMath.levelForXp(newTotalXP),
-            dailyXPEarned = newDailyXP,
-            lastXPDate = today
-        ))
+        dao.updateXp(username, newTotalXP, LevelMath.levelForXp(newTotalXP), newDailyXP, today)
         xpToAward
     }
 
@@ -503,13 +540,6 @@ class GlarmToRepository(
             user.dailyXPEarned
         }
 
-        dao.updateUser(
-            user.copy(
-                xp = newTotalXP,
-                level = LevelMath.levelForXp(newTotalXP),
-                dailyXPEarned = newDailyXP,
-                lastXPDate = user.lastXPDate
-            )
-        )
+        dao.updateXp(username, newTotalXP, LevelMath.levelForXp(newTotalXP), newDailyXP, user.lastXPDate)
     }
 }

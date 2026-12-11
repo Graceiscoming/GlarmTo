@@ -121,7 +121,7 @@ DAO ตัวเดียว ทุกเมธอด**ไม่ใช่ suspen
 
 | กลุ่ม | เมธอด |
 |---|---|
-| User | `insertUser` (IGNORE ถ้าซ้ำ, คืน -1), `updateUser` (แทนทั้งแถว), `updatePassword` (แก้คอลัมน์เดียว), `saveOnboardingProfile` (แก้เฉพาะคอลัมน์โปรไฟล์ตอน onboarding), `getUser(username): Flow` |
+| User | `insertUser` (IGNORE ถ้าซ้ำ, คืน -1), `updateUser` (แทนทั้งแถว), `updatePassword` (แก้คอลัมน์เดียว), `saveOnboardingProfile` (แก้เฉพาะคอลัมน์โปรไฟล์ตอน onboarding), `updateProfileSettings` (ฟอร์มหน้า Profile), `updateDailyGoal`, `updateXp` (เฉพาะ 4 คอลัมน์ XP), `getUser(username): Flow` |
 | Workout | `getWorkoutsForDate(start,end,user): Flow`, `insertWorkout` (REPLACE), `deleteWorkout(id)`, `getWorkoutXp/setWorkoutXp`, `getLatestWorkoutByName` |
 | Session | `insertWorkoutSession`, `updateWorkoutSession`, `getWorkoutSessionsForDate: Flow`, `getWorkoutsForSession: Flow` |
 | Nutrition | `getNutritionForDate: Flow`, `insertNutrition`, `deleteNutrition`, `getNutritionXp/setNutritionXp` |
@@ -199,7 +199,9 @@ constructor: `(dao, sessionManager, passwordIterations = 120_000)` (เทสต
   3. plaintext (เวอร์ชันเก่า) → เทียบแบบ constant-time แล้วเปลี่ยนเป็น hash
   สำเร็จแล้ว `sessionManager.loginUser` + คัดลอก `profileSetup` จาก DB ไป prefs
 - `saveOnboardingProfile(age, isMale, weight, height, dailyGoal, goal, workoutDays)` — ใช้ในหน้า Onboarding แก้เฉพาะคอลัมน์เหล่านี้ + ตั้ง profileSetup (ไม่แตะรหัสผ่าน)
-- `getUserFlow()`, `updateUser(user)` (แทนทั้งแถว + sync ธง profileSetup), `logout()`, `getCurrentUser()`, `isProfileSetup()`
+- `saveProfileSettings(...)` — ฟอร์มหน้า Profile แก้เฉพาะคอลัมน์ในฟอร์ม และคำนวณ `dailyGoal` ใหม่เฉพาะเมื่อค่าที่ใช้คิด TDEE เปลี่ยน
+- `updateDailyGoal(kcal)` — แก้เป้าแคลอรีคอลัมน์เดียว
+- `getUserFlow()`, `updateUser(user)` (แทนทั้งแถว + sync ธง profileSetup — **ไม่มีใครเรียกแล้ว** อย่าใช้กับโค้ดใหม่), `logout()`, `getCurrentUser()`, `isProfileSetup()`
 
 ### ระบบ XP
 ค่าคงที่: `XP_PER_SET = 10`, `XP_PER_MEAL = 5`, `DAILY_XP_CAP = 300`
@@ -208,7 +210,7 @@ constructor: `(dao, sessionManager, passwordIterations = 120_000)` (เทสต
 1. อ่าน user
 2. ถ้า `lastXPDate` < 00:00 วันนี้ → ถือว่า XP วันนี้ = 0
 3. ให้ได้ไม่เกินเพดานที่เหลือของวัน (300 − ที่ได้แล้ว)
-4. อัปเดต `xp`, `level = LevelMath.levelForXp(xp)`, `dailyXPEarned`, `lastXPDate = วันนี้`
+4. อัปเดต `xp`, `level = LevelMath.levelForXp(xp)`, `dailyXPEarned`, `lastXPDate = วันนี้` ผ่าน DAO `updateXp` (ไม่แตะคอลัมน์อื่น)
 5. คืนจำนวน XP ที่ให้จริง
 
 `revokeXP(amount)`: ลด xp (ไม่ต่ำกว่า 0) คำนวณ level ใหม่ และถ้า `lastXPDate` เป็นวันนี้ จะลด `dailyXPEarned` ด้วย

@@ -59,8 +59,8 @@ class XPLimitAndMidnightTest {
 
         repository.awardXP(10)
 
-        assertEquals(1005.toLong(), fakeDao.lastUpdatedUser?.xp)
-        assertEquals(300.toLong(), fakeDao.lastUpdatedUser?.dailyXPEarned)
+        assertEquals(1005.toLong(), fakeDao.mockUserFlow.value?.xp)
+        assertEquals(300.toLong(), fakeDao.mockUserFlow.value?.dailyXPEarned)
     }
 
     @Test
@@ -80,8 +80,8 @@ class XPLimitAndMidnightTest {
 
         repository.awardXP(10)
 
-        assertEquals(10.toLong(), fakeDao.lastUpdatedUser?.dailyXPEarned)
-        assertEquals(510.toLong(), fakeDao.lastUpdatedUser?.xp)
+        assertEquals(10.toLong(), fakeDao.mockUserFlow.value?.dailyXPEarned)
+        assertEquals(510.toLong(), fakeDao.mockUserFlow.value?.xp)
     }
 
     @Test
@@ -103,7 +103,7 @@ class XPLimitAndMidnightTest {
 
         repository.revokeXP(10)
 
-        assertEquals(90.toLong(), fakeDao.lastUpdatedUser?.xp)
-        assertEquals(40.toLong(), fakeDao.lastUpdatedUser?.dailyXPEarned)
+        assertEquals(90.toLong(), fakeDao.mockUserFlow.value?.xp)
+        assertEquals(40.toLong(), fakeDao.mockUserFlow.value?.dailyXPEarned)
     }
 }

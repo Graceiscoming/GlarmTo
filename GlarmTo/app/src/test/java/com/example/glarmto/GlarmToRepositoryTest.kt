@@ -101,7 +101,7 @@ class GlarmToRepositoryTest {
         )
 
         assertEquals("testuser", dao.insertedWorkouts.single().username)
-        assertEquals(10L, dao.lastUpdatedUser?.dailyXPEarned)
+        assertEquals(10L, dao.mockUserFlow.value?.dailyXPEarned)
     }
 
     @Test
@@ -126,7 +126,7 @@ class GlarmToRepositoryTest {
 
         repo.deleteWorkout(1)
 
-        assertEquals(90L, dao.lastUpdatedUser?.xp)
+        assertEquals(90L, dao.mockUserFlow.value?.xp)
     }
 
     @Test

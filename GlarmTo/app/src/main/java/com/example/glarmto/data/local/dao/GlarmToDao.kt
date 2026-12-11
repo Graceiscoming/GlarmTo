@@ -46,6 +46,40 @@ interface GlarmToDao {
         workoutDays: Int
     ): Int
 
+    /** Saves the Profile tab form. Changes only these columns, so XP and the password are kept. */
+    @Query(
+        "UPDATE user_log SET age = :age, weight = :weight, height = :height, isMale = :isMale, " +
+            "dailyGoal = :dailyGoal, defaultRestSeconds = :restSeconds, workoutDays = :workoutDays, goal = :goal, " +
+            "macroProteinPct = :macroProteinPct, macroCarbPct = :macroCarbPct, macroFatPct = :macroFatPct, " +
+            "dailyWaterGoalMl = :dailyWaterGoalMl WHERE username = :username"
+    )
+    fun updateProfileSettings(
+        username: String,
+        age: Int,
+        weight: Double,
+        height: Double,
+        isMale: Boolean,
+        dailyGoal: Int,
+        restSeconds: Int,
+        workoutDays: Int,
+        goal: String,
+        macroProteinPct: Int,
+        macroCarbPct: Int,
+        macroFatPct: Int,
+        dailyWaterGoalMl: Int
+    ): Int
+
+    /** Changes only the daily calorie goal. */
+    @Query("UPDATE user_log SET dailyGoal = :dailyGoal WHERE username = :username")
+    fun updateDailyGoal(username: String, dailyGoal: Int): Int
+
+    /** Changes only the XP columns, so a profile edit saved at the same time is not undone. */
+    @Query(
+        "UPDATE user_log SET xp = :xp, level = :level, dailyXPEarned = :dailyXPEarned, lastXPDate = :lastXPDate " +
+            "WHERE username = :username"
+    )
+    fun updateXp(username: String, xp: Long, level: Int, dailyXPEarned: Long, lastXPDate: Long): Int
+
     @Query("SELECT * FROM user_log WHERE username = :username LIMIT 1")
     fun getUser(username: String): Flow<UserEntity?>
 

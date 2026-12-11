@@ -60,7 +60,7 @@ class CalculatorViewModelRobolectricTest {
         )
         delay(350)
 
-        val u = dao.lastUpdatedUser
+        val u = dao.mockUserFlow.value
         assertTrue(u != null && u.dailyGoal > 0)
         assertEquals(120, u!!.defaultRestSeconds)
         assertEquals(4, u.workoutDays)

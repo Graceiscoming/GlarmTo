@@ -63,6 +63,43 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         return 1
     }
 
+    override fun updateProfileSettings(
+        username: String,
+        age: Int,
+        weight: Double,
+        height: Double,
+        isMale: Boolean,
+        dailyGoal: Int,
+        restSeconds: Int,
+        workoutDays: Int,
+        goal: String,
+        macroProteinPct: Int,
+        macroCarbPct: Int,
+        macroFatPct: Int,
+        dailyWaterGoalMl: Int
+    ): Int = updateRow(username) {
+        it.copy(
+            age = age, weight = weight, height = height, isMale = isMale, dailyGoal = dailyGoal,
+            defaultRestSeconds = restSeconds, workoutDays = workoutDays, goal = goal,
+            macroProteinPct = macroProteinPct, macroCarbPct = macroCarbPct, macroFatPct = macroFatPct,
+            dailyWaterGoalMl = dailyWaterGoalMl
+        )
+    }
+
+    override fun updateDailyGoal(username: String, dailyGoal: Int): Int =
+        updateRow(username) { it.copy(dailyGoal = dailyGoal) }
+
+    override fun updateXp(username: String, xp: Long, level: Int, dailyXPEarned: Long, lastXPDate: Long): Int =
+        updateRow(username) { it.copy(xp = xp, level = level, dailyXPEarned = dailyXPEarned, lastXPDate = lastXPDate) }
+
+    /** Column-level updates: change the stored row in place, like the real SQL `UPDATE ... WHERE username`. */
+    private fun updateRow(username: String, change: (UserEntity) -> UserEntity): Int {
+        val current = mockUserFlow.value
+        if (current == null || current.username != username) return 0
+        mockUserFlow.value = change(current)
+        return 1
+    }
+
     override fun updatePassword(username: String, password: String): Int {
         passwordUpdates.add(username to password)
         val current = mockUserFlow.value

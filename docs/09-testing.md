@@ -2,13 +2,13 @@
 
 ## ผลล่าสุด
 
-รันหลังแก้ C1, H1, H2 ด้วย `.\gradlew testDebugUnitTest`:
+รันหลังแก้ C1, H1, H2, M3 ด้วย `.\gradlew testDebugUnitTest`:
 
 | รายการ | จำนวน |
 |---|---|
-| ไฟล์เทสต์ | 60 |
-| เทสต์ทั้งหมด | **530** |
-| ผ่าน | 530 |
+| ไฟล์เทสต์ | 61 |
+| เทสต์ทั้งหมด | **537** |
+| ผ่าน | 537 |
 | ล้มเหลว / error / ข้าม | 0 / 0 / 0 |
 | เวลา build+test | ~1 นาที (เมื่อ compile ไว้แล้ว) |
 
@@ -75,6 +75,7 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 | `GlarmToRepositoryTest`, `GlarmToRepositoryFeaturesTest` | 10, 8 | CRUD, ช่วงวัน, copy from yesterday, streak, stats |
 | `XpLedgerTest` | 23 | XP ต่อแถว, ลบแล้วหักคืนเท่าที่ได้, เพดาน 300, Mutex |
 | `XPLimitAndMidnightTest` | 4 | เพดานรายวันรีเซ็ตข้ามคืน |
+| `ProfileSettingsTest` | 7 | บันทึกโปรไฟล์/เป้าแคลอรีไม่ทับ XP, เป้าที่ตั้งเองอยู่รอด, การบันทึกพร้อม XP ไม่หายทั้งคู่ |
 | `LevelMathTest` | 9 | สูตร level |
 | `GlarmToExportTest` | 5 | JSON/CSV |
 

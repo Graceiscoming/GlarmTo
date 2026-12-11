@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.glarmto.data.local.entity.UserEntity
 import com.example.glarmto.data.repository.GlarmToRepository
-import com.example.glarmto.data.util.HealthCalculator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -35,27 +34,10 @@ class CalculatorViewModel(
         dailyWaterGoalMl: Int
     ) {
         viewModelScope.launch {
-            val user = currentUser.value
-            if (user != null) {
-                val tdeeResult = HealthCalculator.calculateTdee(age, weight, height, isMale, workoutDays, goal)
-
-                repository.updateUser(
-                    user.copy(
-                        age = age,
-                        weight = weight,
-                        height = height,
-                        isMale = isMale,
-                        dailyGoal = tdeeResult,
-                        defaultRestSeconds = restSeconds,
-                        workoutDays = workoutDays,
-                        goal = goal,
-                        macroProteinPct = macroProteinPct.coerceIn(0, 100),
-                        macroCarbPct = macroCarbPct.coerceIn(0, 100),
-                        macroFatPct = macroFatPct.coerceIn(0, 100),
-                        dailyWaterGoalMl = dailyWaterGoalMl.coerceIn(500, 10000)
-                    )
-                )
-            }
+            repository.saveProfileSettings(
+                age, weight, height, isMale, restSeconds, workoutDays, goal,
+                macroProteinPct, macroCarbPct, macroFatPct, dailyWaterGoalMl
+            )
         }
     }
 }

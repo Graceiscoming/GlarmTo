@@ -80,7 +80,7 @@ ViewModel แต่ละตัวผูกกับ `NavBackStackEntry` ขอ�
 1. `enableEdgeToEdge()`
 2. เลือก display mode ที่ refresh rate สูงสุดของเครื่อง (เช่น 120Hz) เพื่อให้แอนิเมชันลื่น
 3. `setContent { LanguageProvider { GlarmToTheme { Box { [AnimatedAuraBackground ถ้าธีม Aura]; MainScreen(startDest) } } } }`
-4. คำนวณ `startDest` จาก session:
+4. คำนวณ `startDest` จาก session **ครั้งเดียว** (`remember`) เพื่อไม่ให้การเปลี่ยนธีม/ภาษาไปรีเซ็ต NavHost:
    - ยังไม่มีผู้ใช้ล็อกอิน → `"welcome"`
    - ล็อกอินแล้วแต่ยังไม่ตั้งโปรไฟล์ → `"onboarding"`
    - ไม่งั้น → `"dashboard"`

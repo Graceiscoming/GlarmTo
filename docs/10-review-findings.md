@@ -136,7 +136,10 @@
 - บันทึกโปรไฟล์คำนวณ `dailyGoal` ใหม่เสมอ ⇒ เป้าแคลอรีที่ผู้ใช้ตั้งเองในหน้า Nutrition หายเงียบๆ
 - แนวทาง: DAO update เฉพาะคอลัมน์ (ตามแนวเดียวกับ C1), และถามผู้ใช้ก่อนทับเป้าที่ตั้งเอง หรือมีธง "ตั้งเอง"
 
-### M4. ปุ่ม AI Workout บังคับต้องมีเน็ต
+### M4. ปุ่ม AI Workout บังคับต้องมีเน็ต ✅ แก้แล้ว
+
+> **แก้แล้ว:** ลบการเช็กเน็ตของปุ่ม AI Workout (ปุ่มไมโครโฟนยังเช็กเหมือนเดิม)
+
 - `WorkoutScreen.kt` 455 เช็ก `NetworkUtil.isInternetAvailable` ก่อนเปิด generator ทั้งที่ `WorkoutGenerator` ทำงานออฟไลน์ 100%
 - แนวทาง: ลบเงื่อนไขนี้ (ส่วนบันทึกเสียงบรรทัด 733 ยังพอเข้าใจได้ เพราะ speech-to-text บางเครื่องต้องใช้เน็ต)
 
@@ -144,23 +147,38 @@
 - `BarcodeNutrition` มีมาโคร แต่ `NutritionEntity` เก็บแค่ `calories` ⇒ การ์ดมาโครในหน้า Nutrition แสดงแค่ "เป้าหมาย" ไม่มี "กินไปแล้ว"
 - แนวทาง: เพิ่มคอลัมน์ protein/carbs/fat (migration) แล้วแสดง progress ของมาโคร
 
-### M6. Recovery/Generator ไม่รู้จักท่าที่ชื่อไม่ตรงเป๊ะ
+### M6. Recovery/Generator ไม่รู้จักท่าที่ชื่อไม่ตรงเป๊ะ ✅ แก้แล้ว
+
+> **แก้แล้ว:** `RecoveryCalculator` และ weekly balance ใน `getAiGeneratorContext` ใช้ `ExerciseLibrary.classify` (เทสต์ `MediumFixesTest`)
+
 - `RecoveryCalculator` และ weekly balance ใช้ `ExerciseLibrary.getMuscleFor` (ชื่อต้องตรง) แต่ radar ใช้ `classify` (เดาจากคีย์เวิร์ด)
 - ท่าที่พิมพ์เอง เช่น "Incline DB Press" หรือคำที่ได้จากเสียงภาษาไทย จะไม่ถูกนับความล้าเลย
 - แนวทาง: ใช้ `classify` ทุกที่ (มีเทสต์ `ExerciseClassificationTest` รองรับแล้ว)
 
-### M7. `getAiGeneratorContext` อาจ crash เมื่อไม่มีผู้ใช้
+### M7. `getAiGeneratorContext` อาจ crash เมื่อไม่มีผู้ใช้ ✅ แก้แล้ว
+
+> **แก้แล้ว:** ใช้ `firstOrNull() ?: emptyList()` (เทสต์ `MediumFixesTest`)
+
 - `WorkoutViewModel.kt` 323 เรียก `.first()` บน Flow ที่ repository คืน `emptyFlow()` เมื่อไม่มีผู้ใช้ ⇒ `NoSuchElementException`
 - เกิดยากในทางปฏิบัติ (ต้องอยู่หน้า Workout โดยไม่มี session) แต่ควรใช้ `firstOrNull() ?: emptyList()`
 
-### M8. Streak และ "วันนี้/เมื่อวาน" ลบทีละ 24 ชม.
+### M8. Streak และ "วันนี้/เมื่อวาน" ลบทีละ 24 ชม. ✅ แก้แล้ว
+
+> **แก้แล้ว:** streak (`previousDayStart`) และ `isWorkoutDateValid` เลื่อนทีละวันด้วย `Calendar.add(DAY_OF_YEAR)` ยังไม่มีเทสต์วันเปลี่ยนเวลา (ต้องคุมเขตเวลา/วันที่ของเครื่อง)
+
 - `getTrainingStreakDays` และ `isWorkoutDateValid` ลบ `24*60*60*1000` แทนการใช้ `Calendar.add(DAY_OF_MONTH, -1)`
 - ประเทศไทยไม่มี daylight saving จึงไม่เจอ แต่ผู้ใช้ในประเทศที่มีจะเห็น streak ขาด/วันเพี้ยนปีละ 2 วัน
 
-### M9. แคลอรีบนการ์ด IG Story = นาที × 5
+### M9. แคลอรีบนการ์ด IG Story = นาที × 5 ✅ แก้แล้ว
+
+> **แก้แล้ว:** ใช้ `CalorieBurnModel` รวมทีละเซสชัน ให้ตรงกับ dialog ตอนจบ (ไม่มีเทสต์ เป็นโค้ดใน composable)
+
 - `DashboardViewModel.shareToInstagramStory` ไม่ได้ใช้ `CalorieBurnModel` ทำให้ตัวเลขไม่ตรงกับ dialog ตอนจบเซสชัน
 
-### M10. `MainActivity` คำนวณหน้าเริ่มระหว่าง composition (ควรทดสอบบนเครื่อง)
+### M10. `MainActivity` คำนวณหน้าเริ่มระหว่าง composition ✅ แก้แล้ว
+
+> **แก้แล้ว:** `startDest` คำนวณครั้งเดียวด้วย `remember` นอก `LanguageProvider`/`GlarmToTheme` ยังไม่ได้ดูอาการเดิมบนเครื่อง
+
 - `startDestination` อ่านจาก session ภายใน `setContent` ถ้า recomposition ที่ระดับนั้นเกิดขึ้น (เช่นเปลี่ยนธีมที่ห่อ `MainScreen`) อาจทำให้ NavHost ได้ start destination ใหม่
 - ลองเปลี่ยนธีมหลังล็อกอินแล้วดูว่ายังอยู่หน้าเดิมไหม ถ้ามีปัญหาให้ `remember` ค่า start destination ครั้งเดียว
 
@@ -230,4 +248,4 @@
 2. ~~H1, H2~~ แก้แล้ว
 3. ~~M3~~ แก้แล้ว
 4. ~~H3, H4~~ แก้แล้ว
-5. M ที่เหลือ และ L ตามสะดวก (L6 อัปเดต CLAUDE.md ทำได้ทันที)
+5. ~~M4, M6–M10~~ แก้แล้ว; M1, M2, M5 รอตัดสินใจ (M1/M5 ต้องเพิ่มคอลัมน์); L ตามสะดวก (L6 อัปเดต CLAUDE.md ทำได้ทันที)

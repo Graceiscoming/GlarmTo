@@ -23,7 +23,7 @@ object RecoveryCalculator {
             // make old history keep a muscle looking fatigued.
             val performedAt = w.performedAtMillis()
             if (now - performedAt > RECOVERY_WINDOW_MS) continue
-            val muscle = ExerciseLibrary.getMuscleFor(w.exerciseName) ?: continue
+            val muscle = ExerciseLibrary.classify(w.exerciseName) ?: continue
             val currentDamage = muscleDamageMap.getOrDefault(muscle, 0f)
             muscleDamageMap[muscle] = (currentDamage + DAMAGE_PER_SET).coerceAtMost(1.0f)
 

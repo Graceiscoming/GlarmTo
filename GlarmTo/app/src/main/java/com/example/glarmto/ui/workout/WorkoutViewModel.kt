@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -356,7 +356,7 @@ class WorkoutViewModel(
         val weekWindowStart = now - 7L * 24 * 60 * 60 * 1000
         val weeklyMuscleSets = history
             .filter { it.performedAtMillis() >= weekWindowStart }
-            .mapNotNull { ExerciseLibrary.getMuscleFor(it.exerciseName) }
+            .mapNotNull { ExerciseLibrary.classify(it.exerciseName) }
             .groupingBy { it }
             .eachCount()
 
@@ -376,7 +376,8 @@ class WorkoutViewModel(
 
         // Learn actual pace from completed sessions in the same window, so time budgeting isn't
         // a one-size-fits-all guess.
-        val sessions = repository.getWorkoutSessionsForRange(historyWindowStart, now).first()
+        // firstOrNull: the repository returns an empty flow when nobody is logged in.
+        val sessions = repository.getWorkoutSessionsForRange(historyWindowStart, now).firstOrNull() ?: emptyList()
         val setsPerSession = history.filter { it.sessionId != null }.groupBy { it.sessionId }
         val completedSessions = sessions.filter { it.durationSeconds > 0 }
         val totalSeconds = completedSessions.sumOf { it.durationSeconds }

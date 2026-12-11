@@ -309,8 +309,9 @@ fun WorkoutScreen() {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
-        val todayEnd = todayStart + (24 * 60 * 60 * 1000L) - 1
-        val yesterdayStart = todayStart - (24 * 60 * 60 * 1000L)
+        // Step by calendar days, not 24-hour blocks, so days with a clock change are handled.
+        val todayEnd = Calendar.getInstance().apply { timeInMillis = todayStart; add(Calendar.DAY_OF_YEAR, 1) }.timeInMillis - 1
+        val yesterdayStart = Calendar.getInstance().apply { timeInMillis = todayStart; add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
         selectedDate in yesterdayStart..todayEnd
     }
 
@@ -440,13 +441,8 @@ fun WorkoutScreen() {
                                 Text(stringResource(R.string.start), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
-                                onClick = { 
-                                    if (NetworkUtil.isInternetAvailable(context)) {
-                                        showAiGeneratorSheet = true 
-                                    } else {
-                                        showNoInternetDialog = true
-                                    }
-                                },
+                                // The generator runs fully on the device, so no internet check here.
+                                onClick = { showAiGeneratorSheet = true },
                                 modifier = Modifier.weight(1f).height(64.dp)
                             ) {
                                 Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

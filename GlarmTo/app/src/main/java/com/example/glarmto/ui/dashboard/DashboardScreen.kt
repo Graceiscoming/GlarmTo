@@ -1,5 +1,6 @@
 package com.example.glarmto.ui.dashboard
 
+import com.example.glarmto.data.util.CalorieBurnModel
 import com.example.glarmto.data.util.ResourceTexts
 import com.example.glarmto.ui.util.LanguageToggleButton
 import com.example.glarmto.R
@@ -123,7 +124,13 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                 Button(onClick = {
                     val durationMinutes = sessions.sumOf { it.durationSeconds } / 60
                     val timeStr = if (durationMinutes > 0) context.getString(R.string.f_minutes_short, durationMinutes.toString()) else context.getString(R.string.less_than_1_min)
-                    val caloriesStr = context.getString(R.string.f_kcal, (durationMinutes * 5).toString())
+                    // Same model as the Finish dialog, summed per session so the numbers match.
+                    val burned = user?.let { u ->
+                        sessions.sumOf { s ->
+                            CalorieBurnModel.estimateCaloriesBurned(u.isMale, u.age, u.height, u.weight, s.durationSeconds / 60.0)
+                        }
+                    } ?: 0
+                    val caloriesStr = context.getString(R.string.f_kcal, burned.toString())
                     val exercisesStr = context.getString(R.string.f_ig_sets_volume, workouts.size.toString(), totalVolume.toString())
 
                     val username = application.repository.getCurrentUser() ?: context.getString(R.string.guest)

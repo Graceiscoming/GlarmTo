@@ -43,7 +43,7 @@
 | ปุ่ม TH/EN | `LanguageToggleButton` | |
 | ไอคอนธีม | เมนู 5 ธีม → `themeManager.setTheme` | ชื่อธีมไม่ได้แปล |
 | ไอคอน Logout | `onLogout` ใน MainActivity | |
-| ปุ่ม Share to IG Story | dialog เลือกสิ่งที่จะแสดง → `vm.shareToInstagramStory` | แคลอรีบนการ์ด = นาทีซ้อมวันนี้ × 5 (ไม่ได้ใช้ `CalorieBurnModel`) |
+| ปุ่ม Share to IG Story | dialog เลือกสิ่งที่จะแสดง → `vm.shareToInstagramStory` | แคลอรีบนการ์ด = `CalorieBurnModel` รวมทุกเซสชันวันนี้ |
 | ปุ่ม Export JSON | `vm.shareExportJson()` → share sheet เป็นข้อความ | มีฟังก์ชัน CSV ใน VM แต่ไม่มีปุ่ม |
 | Training insights | `trainingStreakDays`, `periodTrainingStats` (ชิป 7/30 วัน) | ข้อความ "Volume: … · Sets: …" ยังเป็นอังกฤษตายตัว |
 | Heatmap | `heatmapData` 91 ค่า (จำนวนเซตต่อวัน เก่าสุด→วันนี้) วาด 13 คอลัมน์ × 7 แถว | ยิ่งมีเซตมาก สียิ่งเข้ม (0, 1–2, 3–5, 6–9, 10+) |
@@ -63,7 +63,7 @@ VM ยังคำนวณ `radarChartData` (สมดุลกล้ามเ�
 - ดึงเซต 72 ชม. ล่าสุด → `RecoveryCalculator.calculate` ได้ % ฟื้นตัวของ 6 กลุ่ม (Chest, Back, Legs, Shoulders, Arms, Core)
 - แถบสี: เขียว ≥ 80%, ส้ม ≥ 40%, แดง < 40%; ต่ำกว่า 30% มีคำเตือน "ต้องพักก่อนเล่นหนัก"
 - คำแนะนำ: มีกลุ่มที่ < 50% → บอกให้พักกลุ่มนั้นและแนะนำกลุ่มที่ > 90% (สุ่มหนึ่งกลุ่ม), ไม่มีกลุ่มที่ฟื้น → แนะนำวันพัก, ไม่มีกลุ่มล้า → "ฟื้นตัวเต็มที่"
-- นับเฉพาะท่าที่ชื่อตรงกับ `ExerciseLibrary` เป๊ะ (ไม่สนตัวพิมพ์ใหญ่เล็ก)
+- จัดท่าเข้ากล้ามเนื้อด้วย `ExerciseLibrary.classify` (ชื่อตรงก่อน ไม่งั้นเดาจากคีย์เวิร์ด) ท่าที่เดาไม่ได้จะไม่ถูกนับ
 
 ## 5. Workout (แท็บ Workout) — ไฟล์ใหญ่ที่สุด
 
@@ -74,7 +74,7 @@ VM ยังคำนวณ `radarChartData` (สมดุลกล้ามเ�
 - หัวข้อ "Ready to crush it", การ์ดสรุปแคลอรีวันนี้ (เป้า/กินแล้ว/เหลือ)
 - ปุ่ม **Start** → `vm.startWorkout()`: insert แถว `workout_sessions` (start = ตอนนี้, date = วันที่เลือก) แล้วเริ่ม stopwatch
 - ถ้ามีเซสชันที่ยังไม่จบค้างอยู่ (แอปถูกปิดระหว่างซ้อม) และเริ่มไม่เกิน 12 ชม. หน้า Workout จะกลับมาอยู่ในเซสชันนั้นเอง; เก่ากว่านั้นถูกปิดให้อัตโนมัติ
-- ปุ่ม **AI Workout** → เปิด `AiWorkoutGeneratorSheet` (ตอนนี้เช็กว่ามีเน็ตก่อน แม้ตัวสร้างจะทำงานออฟไลน์)
+- ปุ่ม **AI Workout** → เปิด `AiWorkoutGeneratorSheet` (ทำงานออฟไลน์ ไม่ต้องมีเน็ต)
 - ปุ่ม **AI Form Tracker (camera)** → เปิด `AiPoseTrackerScreen` แทนทั้งหน้า
 - ส่วนล่างแสดง "Logged sessions" ของวันที่เลือก (การ์ดกางได้: ชื่อ, จำนวนเซต, เวลา, ดาว, โน้ต, รายการเซต, ปุ่มลบ) และ "Uncategorized sets" (เซตที่ไม่อยู่ในเซสชันใดของวันนั้น)
 

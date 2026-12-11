@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -73,19 +74,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val application = applicationContext as GlarmToApplication
             val currentTheme by application.themeManager.currentTheme.collectAsState()
-
-            LanguageProvider(application.languageManager) {
-            GlarmToTheme(themeName = currentTheme) {
-                val startDest = if (application.repository.getCurrentUser() != null) {
-                    if (application.repository.isProfileSetup()) {
-                        Screen.Dashboard.route
-                    } else {
-                        "onboarding"
-                    }
+            // Decided once: recomputing it when the theme or language changes would hand NavHost a new
+            // start destination and reset the back stack.
+            val startDest = remember {
+                if (application.repository.getCurrentUser() != null) {
+                    if (application.repository.isProfileSetup()) Screen.Dashboard.route else "onboarding"
                 } else {
                     "welcome"
                 }
+            }
 
+            LanguageProvider(application.languageManager) {
+            GlarmToTheme(themeName = currentTheme) {
                 androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
                     if (currentTheme == com.example.glarmto.data.preferences.ThemeManager.THEME_AURA) {
                         com.example.glarmto.ui.theme.AnimatedAuraBackground()

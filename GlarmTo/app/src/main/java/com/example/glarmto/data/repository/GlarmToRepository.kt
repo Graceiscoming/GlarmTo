@@ -39,7 +39,9 @@ class GlarmToRepository(
 ) {
 
     companion object {
-        private const val DAY_MS = 24L * 60 * 60 * 1000
+        /** Midnight of the day before [dayStart], stepping by calendar day so clock changes can't break it. */
+        private fun previousDayStart(dayStart: Long): Long =
+            Calendar.getInstance().apply { timeInMillis = dayStart; add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
         /** An unfinished session younger than this is picked up again; older ones are closed. */
         const val RESUME_SESSION_WITHIN_MS = 12L * 60 * 60 * 1000
         const val XP_PER_SET = 10
@@ -293,13 +295,13 @@ class GlarmToRepository(
         }.toSet()
         var cursor = todayStart
         if (!dayStarts.contains(cursor)) {
-            cursor -= DAY_MS
+            cursor = previousDayStart(cursor)
             if (!dayStarts.contains(cursor)) return@withContext 0
         }
         var streak = 0
         while (dayStarts.contains(cursor)) {
             streak++
-            cursor -= DAY_MS
+            cursor = previousDayStart(cursor)
         }
         streak
     }

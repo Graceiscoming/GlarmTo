@@ -2,13 +2,13 @@
 
 ## ผลล่าสุด
 
-รันหลังแก้ C1, H1, H2, M3, H3, H4 ด้วย `.\gradlew testDebugUnitTest`:
+รันหลังแก้ C1, H1–H4, M3, M4, M6–M10 ด้วย `.\gradlew testDebugUnitTest`:
 
 | รายการ | จำนวน |
 |---|---|
-| ไฟล์เทสต์ | 64 |
-| เทสต์ทั้งหมด | **554** |
-| ผ่าน | 554 |
+| ไฟล์เทสต์ | 65 |
+| เทสต์ทั้งหมด | **558** |
+| ผ่าน | 558 |
 | ล้มเหลว / error / ข้าม | 0 / 0 / 0 |
 | เวลา build+test | ~1 นาที (เมื่อ compile ไว้แล้ว) |
 
@@ -93,6 +93,7 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 | ไฟล์ | # | ตรวจอะไร |
 |---|---|---|
 | `RecoveryCalculatorTest` | 4 | โมเดล 48 ชม. |
+| `MediumFixesTest` | 4 | ชื่อท่าที่พิมพ์เองนับ recovery/weekly balance, ไม่มีผู้ใช้ไม่ crash |
 | `SetTimeTest` | 5 | เวลาของเซต และ recovery นับจากเวลาจริง |
 | `ProgressiveOverloadTest` | 6 | deload/เพิ่มน้ำหนัก |
 | `WorkoutGeneratorDeterminismTest` | 1 | seed เดียวกันได้แผนเดียวกัน |

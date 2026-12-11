@@ -26,6 +26,25 @@ interface GlarmToDao {
     @Query("UPDATE user_log SET password = :password WHERE username = :username")
     fun updatePassword(username: String, password: String): Int
 
+    // Deleting an account: every row the user owns, then the user row itself.
+    @Query("DELETE FROM workout_log WHERE username = :username")
+    fun deleteAllWorkoutsForUser(username: String): Int
+
+    @Query("DELETE FROM workout_sessions WHERE username = :username")
+    fun deleteAllSessionsForUser(username: String): Int
+
+    @Query("DELETE FROM nutrition_log WHERE username = :username")
+    fun deleteAllNutritionForUser(username: String): Int
+
+    @Query("DELETE FROM water_log WHERE username = :username")
+    fun deleteAllWaterForUser(username: String): Int
+
+    @Query("DELETE FROM routine_log WHERE username = :username")
+    fun deleteAllRoutinesForUser(username: String): Int
+
+    @Query("DELETE FROM user_log WHERE username = :username")
+    fun deleteUser(username: String): Int
+
     /**
      * Saves the first-time profile from onboarding. Changes only these columns, so the password,
      * createdAt, XP and other settings already on the row are kept.

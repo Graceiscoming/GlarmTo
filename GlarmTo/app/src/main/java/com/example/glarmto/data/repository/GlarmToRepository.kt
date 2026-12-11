@@ -450,6 +450,50 @@ class GlarmToRepository(
         }
     }
 
+    enum class AccountResult { OK, WRONG_PASSWORD, TOO_SHORT, NOT_LOGGED_IN }
+
+    /** True when [typed] is the account's password (hashed, or an older plaintext one). */
+    private fun passwordMatches(stored: String, typed: String): Boolean = when {
+        PasswordHasher.isHashed(stored) -> PasswordHasher.verify(typed, stored)
+        stored.isEmpty() -> false
+        else -> PasswordHasher.constantTimeEquals(stored, typed)
+    }
+
+    /**
+     * Changes the logged-in user's password after checking the current one. An account that never had a
+     * password (empty, from very old versions) can set one without a current password.
+     */
+    suspend fun changePassword(currentPassword: String, newPassword: String): AccountResult = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        if (user.password.isNotEmpty() && !passwordMatches(user.password, currentPassword)) {
+            return@withContext AccountResult.WRONG_PASSWORD
+        }
+        if (newPassword.length < MIN_PASSWORD_LENGTH) return@withContext AccountResult.TOO_SHORT
+        storeHash(username, newPassword)
+        AccountResult.OK
+    }
+
+    /**
+     * Deletes the logged-in user and everything they logged (sets, sessions, meals, water, routines),
+     * after checking the password, then logs out. Other accounts on the device are not touched.
+     */
+    suspend fun deleteAccount(password: String): AccountResult = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        if (user.password.isNotEmpty() && !passwordMatches(user.password, password)) {
+            return@withContext AccountResult.WRONG_PASSWORD
+        }
+        dao.deleteAllWorkoutsForUser(username)
+        dao.deleteAllSessionsForUser(username)
+        dao.deleteAllNutritionForUser(username)
+        dao.deleteAllWaterForUser(username)
+        dao.deleteAllRoutinesForUser(username)
+        dao.deleteUser(username)
+        sessionManager.logoutUser()
+        AccountResult.OK
+    }
+
     private fun storeHash(username: String, password: String) {
         dao.updatePassword(username, PasswordHasher.hash(password, passwordIterations))
     }

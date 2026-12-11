@@ -103,6 +103,23 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         return 1
     }
 
+    override fun deleteAllWorkoutsForUser(username: String): Int = removeFor(insertedWorkouts) { it.username == username }
+    override fun deleteAllSessionsForUser(username: String): Int = removeFor(insertedSessions) { it.username == username }
+    override fun deleteAllNutritionForUser(username: String): Int = removeFor(insertedNutrition) { it.username == username }
+    override fun deleteAllWaterForUser(username: String): Int = removeFor(insertedWater) { it.username == username }
+    override fun deleteAllRoutinesForUser(username: String): Int = removeFor(insertedRoutines) { it.username == username }
+    override fun deleteUser(username: String): Int {
+        val removed = removeFor(insertedUsers) { it.username == username }
+        if (mockUserFlow.value?.username == username) { mockUserFlow.value = null; return removed + 1 }
+        return removed
+    }
+
+    private fun <T> removeFor(list: MutableList<T>, match: (T) -> Boolean): Int {
+        val before = list.size
+        list.removeAll(match)
+        return before - list.size
+    }
+
     override fun updatePassword(username: String, password: String): Int {
         passwordUpdates.add(username to password)
         val current = mockUserFlow.value

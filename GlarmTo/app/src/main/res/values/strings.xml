@@ -309,4 +309,14 @@
     <string name="theme_aura">Aura 120Hz</string>
     <string name="f_pose_reps">Reps: %1$s</string>
     <string name="f_err_password_too_short">Password must be at least %1$s characters.</string>
+    <string name="tab_account">Account</string>
+    <string name="change_password">Change password</string>
+    <string name="current_password">Current password</string>
+    <string name="new_password">New password</string>
+    <string name="password_changed">Password changed.</string>
+    <string name="err_wrong_current_password">The password is not correct.</string>
+    <string name="err_not_logged_in">You are not logged in.</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_confirm_title">Delete this account?</string>
+    <string name="delete_account_explain">This deletes your profile and every workout, meal, water entry and routine on this phone. It cannot be undone. Export your data first if you want a copy.</string>
 </resources>

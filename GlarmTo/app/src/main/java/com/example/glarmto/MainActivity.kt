@@ -241,7 +241,11 @@ fun MainScreen(startDestination: String) {
             composable(Screen.Routines.route) { com.example.glarmto.ui.routines.RoutinesScreen() }
             composable(Screen.Workout.route) { WorkoutScreen() }
             composable(Screen.Nutrition.route) { NutritionScreen() }
-            composable(Screen.Calculator.route) { CalculatorScreen() }
+            composable(Screen.Calculator.route) {
+                CalculatorScreen(onAccountDeleted = {
+                    navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
+                })
+            }
         }
     }
 }

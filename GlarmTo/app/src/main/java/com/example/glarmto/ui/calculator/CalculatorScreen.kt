@@ -38,7 +38,7 @@ import java.util.Calendar
 import kotlin.math.roundToInt
 
 @Composable
-fun CalculatorScreen() {
+fun CalculatorScreen(onAccountDeleted: () -> Unit = {}) {
     val context = LocalContext.current
     val application = context.applicationContext as GlarmToApplication
     val viewModel: CalculatorViewModel = viewModel(
@@ -46,7 +46,7 @@ fun CalculatorScreen() {
     )
 
     var selectedTab by remember { mutableStateOf(0) }
-    val tabs = listOf(stringResource(R.string.tab_my_profile), stringResource(R.string.n_1rm_calculator), stringResource(R.string.tab_plate_load))
+    val tabs = listOf(stringResource(R.string.tab_my_profile), stringResource(R.string.n_1rm_calculator), stringResource(R.string.tab_plate_load), stringResource(R.string.tab_account))
 
     Column(
         modifier = Modifier
@@ -71,6 +71,7 @@ fun CalculatorScreen() {
                 0 -> ProfileEditor(viewModel)
                 1 -> OneRepMaxCalculator()
                 2 -> PlateLoadCalculator()
+                3 -> AccountSettings(onAccountDeleted)
             }
         }
     }

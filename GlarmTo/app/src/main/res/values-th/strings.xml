@@ -309,4 +309,14 @@
     <string name="theme_aura">ออร่า 120Hz</string>
     <string name="f_pose_reps">จำนวนครั้ง: %1$s</string>
     <string name="f_err_password_too_short">รหัสผ่านต้องยาวอย่างน้อย %1$s ตัวอักษร</string>
+    <string name="tab_account">บัญชี</string>
+    <string name="change_password">เปลี่ยนรหัสผ่าน</string>
+    <string name="current_password">รหัสผ่านปัจจุบัน</string>
+    <string name="new_password">รหัสผ่านใหม่</string>
+    <string name="password_changed">เปลี่ยนรหัสผ่านแล้ว</string>
+    <string name="err_wrong_current_password">รหัสผ่านไม่ถูกต้อง</string>
+    <string name="err_not_logged_in">ยังไม่ได้เข้าสู่ระบบ</string>
+    <string name="delete_account">ลบบัญชี</string>
+    <string name="delete_account_confirm_title">ลบบัญชีนี้ใช่ไหม?</string>
+    <string name="delete_account_explain">จะลบโปรไฟล์ และการออกกำลังกาย มื้ออาหาร น้ำ และ routine ทั้งหมดของบัญชีนี้ในเครื่อง กู้คืนไม่ได้ ถ้าอยากเก็บไว้ให้ Export ข้อมูลก่อน</string>
 </resources>

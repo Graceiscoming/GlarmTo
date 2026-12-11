@@ -6,6 +6,7 @@ import com.example.glarmto.data.local.entity.RoutineEntity
 import com.example.glarmto.data.local.entity.UserEntity
 import com.example.glarmto.data.local.entity.WaterEntity
 import com.example.glarmto.data.local.entity.WorkoutEntity
+import com.example.glarmto.data.local.entity.WorkoutSessionEntity
 import com.example.glarmto.data.util.GlarmToExport
 import com.example.glarmto.data.util.LevelMath
 import com.example.glarmto.data.util.PasswordHasher
@@ -13,6 +14,7 @@ import com.example.glarmto.data.preferences.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import com.example.glarmto.data.util.HealthCalculator
+import com.example.glarmto.data.util.SetTime
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.sync.Mutex
@@ -38,6 +40,8 @@ class GlarmToRepository(
 
     companion object {
         private const val DAY_MS = 24L * 60 * 60 * 1000
+        /** An unfinished session younger than this is picked up again; older ones are closed. */
+        const val RESUME_SESSION_WITHIN_MS = 12L * 60 * 60 * 1000
         const val XP_PER_SET = 10
         const val XP_PER_MEAL = 5
         const val DAILY_XP_CAP = 300L
@@ -142,6 +146,36 @@ class GlarmToRepository(
         val username = sessionManager.getCurrentUser() ?: return
         withContext(Dispatchers.IO) {
             dao.updateWorkoutSession(session.copy(username = username))
+        }
+    }
+
+    /**
+     * Finds a session left unfinished (the app was closed or killed while training) and returns it so
+     * the Workout screen can carry on with it. Only the newest one, and only if it started less than
+     * [resumeWithinMillis] ago, is returned; every other unfinished session is closed, ending at its last
+     * set (or its start when it has none) with the name it would get from the Finish dialog's default.
+     */
+    suspend fun resumeOrCloseUnfinishedSessions(
+        now: Long = System.currentTimeMillis(),
+        resumeWithinMillis: Long = RESUME_SESSION_WITHIN_MS,
+        defaultName: (WorkoutSessionEntity) -> String = { "" }
+    ): WorkoutSessionEntity? {
+        val username = sessionManager.getCurrentUser() ?: return null
+        return withContext(Dispatchers.IO) {
+            val open = dao.getUnfinishedSessions(username)
+            val resume = open.firstOrNull()?.takeIf { now - it.startTimeInMillis in 0..resumeWithinMillis }
+            for (s in open) {
+                if (s === resume) continue
+                val end = maxOf(dao.getLastSetTimeInSession(s.sessionId) ?: s.startTimeInMillis, s.startTimeInMillis)
+                dao.updateWorkoutSession(
+                    s.copy(
+                        endTimeInMillis = end,
+                        durationSeconds = (end - s.startTimeInMillis) / 1000,
+                        sessionName = s.sessionName.ifBlank { defaultName(s) }
+                    )
+                )
+            }
+            resume
         }
     }
 
@@ -279,6 +313,7 @@ class GlarmToRepository(
             }
             val (s, e) = getDayRange(prevCal)
             val list = dao.getWorkoutsBetween(username, s, e)
+            val loggedAt = SetTime.loggedAtFor(targetDayMillis)
             for (w in list) {
                 dao.insertWorkout(
                     w.copy(
@@ -286,7 +321,8 @@ class GlarmToRepository(
                         dateInMillis = targetDayMillis,
                         sessionId = sessionId,
                         username = username,
-                        xpAwarded = 0 // copying earns no XP, so deleting a copy must not take any back
+                        xpAwarded = 0, // copying earns no XP, so deleting a copy must not take any back
+                        loggedAtMillis = loggedAt
                     )
                 )
             }

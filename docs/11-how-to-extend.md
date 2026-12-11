@@ -29,7 +29,7 @@
 2. เพิ่ม migration ใน `data/local/AppDatabase.kt`
 
    ```kotlin
-   val MIGRATION_13_14 = object : Migration(13, 14) {
+   val MIGRATION_14_15 = object : Migration(14, 15) {
        override fun migrate(db: SupportSQLiteDatabase) {
            db.execSQL("ALTER TABLE nutrition_log ADD COLUMN protein INTEGER NOT NULL DEFAULT 0")
        }
@@ -38,9 +38,9 @@
 
    - ชนิดและ `NOT NULL`/`DEFAULT` ต้องตรงกับที่ Room คาดจาก entity เป๊ะ (Int → `INTEGER NOT NULL`, Int? → `INTEGER`, String → `TEXT NOT NULL`, Double/Float → `REAL NOT NULL`, Boolean → `INTEGER NOT NULL`)
    - ถ้าใส่ `@ColumnInfo(defaultValue = ...)` ใน entity ต้องใส่ DEFAULT ตรงกันใน SQL
-3. ใส่ `MIGRATION_13_14` ลง `ALL_MIGRATIONS` และเปลี่ยน `@Database(version = 14)`
+3. ใส่ `MIGRATION_14_15` ลง `ALL_MIGRATIONS` และเปลี่ยน `@Database(version = 15)`
 4. ถ้าต้องการ query ใหม่ เพิ่มใน `GlarmToDao` (ไม่ใช้ `suspend`) แล้วห่อใน Repository ด้วย `withContext(Dispatchers.IO)`
-5. เพิ่มกรณีใน `DatabaseMigrationTest` (สร้าง DB เวอร์ชัน 13 → migrate → ตรวจคอลัมน์)
+5. เพิ่มกรณีใน `DatabaseMigrationTest` (สร้าง DB เวอร์ชันเก่า → migrate → ตรวจคอลัมน์)
 6. อัปเดต `RecordingFakeGlarmToDao` ใน `testsupport/TestDoubles.kt` ถ้าเพิ่มเมธอด DAO (ไม่งั้น compile เทสต์ไม่ผ่าน)
 7. อัปเดตเอกสาร [04-data-layer.md](04-data-layer.md) และ `CLAUDE.md`
 

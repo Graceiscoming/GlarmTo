@@ -6,7 +6,7 @@
 
 - ไฟล์: `glarmto/data/local/AppDatabase.kt`
 - ชื่อไฟล์ DB บนเครื่อง: `glarmto_database`
-- **version 13**, `exportSchema = false` (ไม่มีไฟล์ schema JSON ในโปรเจกต์ ต้องดู schema จาก entity และ migration)
+- **version 14**, `exportSchema = false` (ไม่มีไฟล์ schema JSON ในโปรเจกต์ ต้องดู schema จาก entity และ migration)
 - ไม่มี foreign key ระหว่างตาราง ความสัมพันธ์ทั้งหมดเป็นแค่ค่าที่ตรงกัน (`username`, `sessionId`)
 - เวลาเก็บเป็น `Long` มิลลิวินาที (epoch) ทั้งหมด
 
@@ -53,11 +53,12 @@ user_log (username PK)
 | `exerciseName` | TEXT | ชื่อท่า (พิมพ์เองได้ ไม่จำเป็นต้องอยู่ใน `ExerciseLibrary`) |
 | `weight` | REAL | กก. (0 = bodyweight) |
 | `reps` | INTEGER | จำนวนครั้ง |
-| `dateInMillis` | INTEGER | **00:00 ของ "วันที่เลือก"** ไม่ใช่เวลาที่บันทึกจริง |
+| `dateInMillis` | INTEGER | **00:00 ของ "วันที่เลือก"** (ใช้จัดเซตเข้าวัน) |
 | `username` | TEXT | เจ้าของ (default "admin" สำหรับข้อมูลก่อนมีระบบผู้ใช้) |
 | `sessionId` | INTEGER? | เซสชันที่เซตนี้อยู่ (null = นอกเซสชัน แสดงเป็น "Uncategorized") |
 | `rpe` | INTEGER? | 1–10 ไม่บังคับ |
 | `xpAwarded` | INTEGER | XP ที่เซตนี้ได้จริง (0 ถ้าเกินโควต้า หรือเป็นเซตที่คัดลอกมา) ใช้ตอนลบเพื่อหักคืนเท่าที่ได้ |
+| `loggedAtMillis` | INTEGER | เวลาจริงที่ทำเซต (วันนี้ = ตอนกด, ย้อนหลัง = เที่ยงวันของวันนั้น) 0 = ไม่รู้ ให้อ่านผ่าน `performedAtMillis()` ใน `data/util/SetTime.kt` |
 
 ### ตาราง `workout_sessions` — `entity/WorkoutSessionEntity.kt`
 
@@ -106,10 +107,11 @@ user_log (username PK)
 | 10→11 | `user_log` + macro*Pct, dailyWaterGoalMl; `workout_log` + rpe; สร้าง `water_log` |
 | 11→12 | `user_log` + password |
 | 12→13 | `workout_log` + xpAwarded (default 10), `nutrition_log` + xpAwarded (default 5) — ถือว่าแถวเก่าได้ XP มาตรฐาน |
+| 13→14 | `workout_log` + loggedAtMillis (default 0) แล้วเติมเวลาเริ่มของเซสชันให้เซตที่อยู่ในเซสชัน |
 
 `ALL_MIGRATIONS` รวมทุกตัว และเทสต์ `DatabaseMigrationTest` ใช้ array นี้ตรวจ
 
-**กฎเหล็ก:** แก้ entity เมื่อไหร่ ต้อง (1) เพิ่ม `MIGRATION_13_14` ที่ ALTER/CREATE ให้ตรง entity เป๊ะ
+**กฎเหล็ก:** แก้ entity เมื่อไหร่ ต้อง (1) เพิ่ม `MIGRATION_14_15` ที่ ALTER/CREATE ให้ตรง entity เป๊ะ
 (2) เพิ่มลง `ALL_MIGRATIONS` (3) เพิ่ม `version` (4) เพิ่มเทสต์ใน `DatabaseMigrationTest`
 ถ้าลืม แอปของคนที่อัปเดตจะ crash ตอนเปิด (Room ไม่ได้ตั้ง `fallbackToDestructiveMigration`) ดูขั้นตอนใน [11-how-to-extend.md](11-how-to-extend.md)
 
@@ -123,7 +125,7 @@ DAO ตัวเดียว ทุกเมธอด**ไม่ใช่ suspen
 |---|---|
 | User | `insertUser` (IGNORE ถ้าซ้ำ, คืน -1), `updateUser` (แทนทั้งแถว), `updatePassword` (แก้คอลัมน์เดียว), `saveOnboardingProfile` (แก้เฉพาะคอลัมน์โปรไฟล์ตอน onboarding), `updateProfileSettings` (ฟอร์มหน้า Profile), `updateDailyGoal`, `updateXp` (เฉพาะ 4 คอลัมน์ XP), `getUser(username): Flow` |
 | Workout | `getWorkoutsForDate(start,end,user): Flow`, `insertWorkout` (REPLACE), `deleteWorkout(id)`, `getWorkoutXp/setWorkoutXp`, `getLatestWorkoutByName` |
-| Session | `insertWorkoutSession`, `updateWorkoutSession`, `getWorkoutSessionsForDate: Flow`, `getWorkoutsForSession: Flow` |
+| Session | `insertWorkoutSession`, `updateWorkoutSession`, `getWorkoutSessionsForDate: Flow`, `getWorkoutsForSession: Flow`, `getUnfinishedSessions` (ยังไม่จบ ใหม่สุดก่อน), `getLastSetTimeInSession` |
 | Nutrition | `getNutritionForDate: Flow`, `insertNutrition`, `deleteNutrition`, `getNutritionXp/setNutritionXp` |
 | Routine | `getRoutines: Flow`, `insertRoutine`, `deleteRoutine` |
 | Water | `getWaterForDate: Flow`, `insertWater`, `deleteWater` |
@@ -175,7 +177,7 @@ constructor: `(dao, sessionManager, passwordIterations = 120_000)` (เทสต
 | `insertWorkout(w, awardXp=true)` | insert ด้วย `xpAwarded=0` → `awardXP(10)` → ถ้าได้ > 0 ค่อย `setWorkoutXp` |
 | `deleteWorkout(id)` | อ่าน `xpAwarded` → ลบ → `revokeXP(ที่เคยได้)` |
 | `copyWorkoutsFromPreviousDay(day, sessionId)` | คัดลอกทุกเซตของเมื่อวานมาวันนี้ (ไม่ได้ XP) |
-| sessions | `insertWorkoutSession` (คืน id), `updateWorkoutSession`, `getWorkoutSessionsForDay/Range`, `getWorkoutsForSession` |
+| sessions | `insertWorkoutSession` (คืน id), `updateWorkoutSession`, `getWorkoutSessionsForDay/Range`, `getWorkoutsForSession`, `resumeOrCloseUnfinishedSessions` (คืนเซสชันค้างที่เริ่มไม่เกิน 12 ชม. ปิดที่เหลือ) |
 
 ### Nutrition / Water / Routine
 `getTodayNutrition`, `getNutritionForDay/Range`, `insertNutrition` (ได้ 5 XP), `deleteNutrition` (หักคืน),

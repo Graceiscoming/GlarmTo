@@ -240,10 +240,10 @@ fun WorkoutScreen() {
         return // Take over the entire screen while tracking
     }
 
-    // Rest Timer State
-    var restTimeSeconds by remember { mutableStateOf(0) }
-    var initialRestTime by remember { mutableStateOf(60) }
-    var isTimerRunning by remember { mutableStateOf(false) }
+    // Rest timer state lives in the ViewModel so it survives tab switches and the form tracker.
+    val restTimeSeconds by viewModel.restTimeSeconds.collectAsState()
+    val initialRestTime by viewModel.initialRestTime.collectAsState()
+    val isTimerRunning by viewModel.isTimerRunning.collectAsState()
 
     // Finish Workout Dialog State
     var showFinishDialog by remember { mutableStateOf(false) }
@@ -251,16 +251,6 @@ fun WorkoutScreen() {
     var finishNotes by remember { mutableStateOf("") }
     var exhaustionLevel by remember { mutableStateOf(3) }
     var satisfactionLevel by remember { mutableStateOf(3) }
-
-    LaunchedEffect(isTimerRunning, restTimeSeconds) {
-        if (isTimerRunning && restTimeSeconds > 0) {
-            kotlinx.coroutines.delay(1000)
-            restTimeSeconds -= 1
-            if (restTimeSeconds == 0) {
-                isTimerRunning = false
-            }
-        }
-    }
 
     var isPipMode by remember { mutableStateOf(false) }
     
@@ -351,9 +341,7 @@ fun WorkoutScreen() {
                     reps = reps.toIntOrNull() ?: 0,
                     rpe = null
                 )
-                initialRestTime = defaultRestTime
-                restTimeSeconds = defaultRestTime
-                isTimerRunning = true
+                viewModel.startRestTimer(defaultRestTime)
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             } else {
                 exerciseName = spokenText // Fallback
@@ -583,8 +571,6 @@ fun WorkoutScreen() {
                                     )
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     showFinishDialog = false
-                                    isTimerRunning = false
-                                    restTimeSeconds = 0
                                     finishSessionName = ""
                                     finishNotes = ""
                                     exhaustionLevel = 3
@@ -656,21 +642,20 @@ fun WorkoutScreen() {
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         TextButton(onClick = {
-                                            if (restTimeSeconds > 30) restTimeSeconds -= 30
-                                            else restTimeSeconds = 1
+                                            viewModel.cutRestTime(30)
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }) {
                                             Text(stringResource(R.string.n_30s))
                                         }
                                         TextButton(onClick = {
-                                            restTimeSeconds += 30; initialRestTime += 30
+                                            viewModel.addRestTime(30)
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }) {
                                             Text(stringResource(R.string.n_30s_2))
                                         }
                                         Button(
                                             onClick = {
-                                                restTimeSeconds = 0; isTimerRunning = false
+                                                viewModel.stopRestTimer()
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                                         ) {
@@ -885,10 +870,7 @@ fun WorkoutScreen() {
                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 
                                                 // Start Rest Timer (using user's default)
-                                                val dr = defaultRestTime
-                                                restTimeSeconds = dr
-                                                initialRestTime = dr
-                                                isTimerRunning = true
+                                                viewModel.startRestTimer(defaultRestTime)
 
                                                 // Keep exercise name but clear weight/reps for next set
                                                 weight = ""

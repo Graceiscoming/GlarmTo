@@ -34,7 +34,7 @@
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `AppDatabase.kt` (148) | `@Database` version 13, รายการ entity 6 ตัว, migration 1→13 ทั้งหมด, `getDatabase()` singleton |
+| `AppDatabase.kt` (148) | `@Database` version 14, รายการ entity 6 ตัว, migration 1→14 ทั้งหมด, `getDatabase()` singleton |
 | `dao/GlarmToDao.kt` (120) | DAO ตัวเดียวของทั้งแอป: query ทุกตาราง (non-suspend) |
 | `entity/UserEntity.kt` | ตาราง `user_log`: บัญชี + โปรไฟล์ + XP |
 | `entity/WorkoutEntity.kt` | ตาราง `workout_log`: หนึ่งเซต |
@@ -85,6 +85,7 @@
 | `ProductLookup.kt` | `ProductSource`, `LookupResult`, ลำดับการค้น mine → cache → bundled → online |
 | `RecoveryCalculator.kt` | โมเดลความล้ากล้ามเนื้อ 48 ชม. |
 | `SessionGrouping.kt` | หาเซตที่ไม่อยู่ในเซสชันใดบนจอ (การ์ด Uncategorized ใน Workout/History) |
+| `SetTime.kt` | เวลาที่จะบันทึกให้เซต (`loggedAtFor`) และ `performedAtMillis()` |
 | `TodayTracker.kt` | "วันนี้" ที่เปลี่ยนตามปฏิทิน |
 | `WorkoutGenerator.kt` (284) | ตัวสร้างแผนซ้อมออฟไลน์ + progressive overload |
 
@@ -156,7 +157,7 @@
 
 | ที่อยู่ | หน้าที่ |
 |---|---|
-| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 61 ไฟล์ (รวม 537 เทสต์) |
+| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 64 ไฟล์ (รวม 554 เทสต์) |
 | `app/src/test/java/com/example/glarmto/testsupport/` | 3 ไฟล์: `RecordingFakeGlarmToDao`, `StaticFakeSessionManager`/`MutableFakeSessionManager`, `MainDispatcherRule`, ตัวอ่าน strings.xml จริง (`StringFiles`, `XmlTexts`, `TestTexts`) |
 | `app/src/test/java/com/example/glarmto/ui/workout/VoiceCommandParserTest.kt` | เทสต์ `parseVoiceCommand` |
 | `app/src/test/resources/robolectric.properties` | `sdk=35` |

@@ -50,7 +50,7 @@
 - `% ฟื้นตัว = 1 − max(0, damage − เวลาที่ผ่าน/48ชม.)`
 - คืน `Map<MuscleGroup, Float>` ครบทั้ง 6 กลุ่ม (ไม่เคยเล่น = 1.0)
 
-ข้อควรรู้: "เวลาของเซต" คือ `dateInMillis` ซึ่งเป็น 00:00 ของวัน ไม่ใช่เวลาจริง ดู [10-review-findings.md](10-review-findings.md)
+"เวลาของเซต" คือ `performedAtMillis()` (`data/util/SetTime.kt`) = `loggedAtMillis` ถ้ามี ไม่งั้นใช้ `dateInMillis` (00:00 ของวัน) สำหรับแถวเก่า
 
 ## ExerciseLibrary / ExercisePresets / MuscleBalance / DisplayNames
 

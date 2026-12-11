@@ -112,6 +112,14 @@ interface GlarmToDao {
     @Query("SELECT * FROM workout_sessions WHERE dateInMillis >= :startOfDay AND dateInMillis <= :endOfDay AND username = :username ORDER BY startTimeInMillis DESC")
     fun getWorkoutSessionsForDate(startOfDay: Long, endOfDay: Long, username: String): Flow<List<WorkoutSessionEntity>>
 
+    /** Sessions that were started but never finished (newest first), e.g. because the app was closed. */
+    @Query("SELECT * FROM workout_sessions WHERE username = :username AND endTimeInMillis IS NULL ORDER BY startTimeInMillis DESC")
+    fun getUnfinishedSessions(username: String): List<WorkoutSessionEntity>
+
+    /** Time of the last set in a session, or null when it has none with a known time. */
+    @Query("SELECT MAX(loggedAtMillis) FROM workout_log WHERE sessionId = :sessionId AND loggedAtMillis > 0")
+    fun getLastSetTimeInSession(sessionId: Int): Long?
+
     @Query("SELECT * FROM workout_log WHERE sessionId = :sessionId AND username = :username ORDER BY id ASC")
     fun getWorkoutsForSession(sessionId: Int, username: String): Flow<List<WorkoutEntity>>
 

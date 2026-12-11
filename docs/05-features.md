@@ -73,6 +73,7 @@ VM ยังคำนวณ `radarChartData` (สมดุลกล้ามเ�
 ### 5.1 สถานะ "ยังไม่เริ่ม"
 - หัวข้อ "Ready to crush it", การ์ดสรุปแคลอรีวันนี้ (เป้า/กินแล้ว/เหลือ)
 - ปุ่ม **Start** → `vm.startWorkout()`: insert แถว `workout_sessions` (start = ตอนนี้, date = วันที่เลือก) แล้วเริ่ม stopwatch
+- ถ้ามีเซสชันที่ยังไม่จบค้างอยู่ (แอปถูกปิดระหว่างซ้อม) และเริ่มไม่เกิน 12 ชม. หน้า Workout จะกลับมาอยู่ในเซสชันนั้นเอง; เก่ากว่านั้นถูกปิดให้อัตโนมัติ
 - ปุ่ม **AI Workout** → เปิด `AiWorkoutGeneratorSheet` (ตอนนี้เช็กว่ามีเน็ตก่อน แม้ตัวสร้างจะทำงานออฟไลน์)
 - ปุ่ม **AI Form Tracker (camera)** → เปิด `AiPoseTrackerScreen` แทนทั้งหน้า
 - ส่วนล่างแสดง "Logged sessions" ของวันที่เลือก (การ์ดกางได้: ชื่อ, จำนวนเซต, เวลา, ดาว, โน้ต, รายการเซต, ปุ่มลบ) และ "Uncategorized sets" (เซตที่ไม่อยู่ในเซสชันใดของวันนั้น)
@@ -98,11 +99,10 @@ VM ยังคำนวณ `radarChartData` (สมดุลกล้ามเ�
 - รายการ "Current session sets" แสดงเฉพาะเซตของเซสชันนี้ พร้อม 1RM และ RPE
 
 ### 5.4 นาฬิกาพัก + Picture-in-Picture
-- state อยู่ใน composable (`restTimeSeconds`, `initialRestTime`, `isTimerRunning`) นับด้วย `LaunchedEffect` ทีละวินาที
-- การ์ด Resting: progress bar, ปุ่ม −30s, +30s, Skip
+- state อยู่ใน `WorkoutViewModel` (`restTimeSeconds`, `initialRestTime`, `isTimerRunning`) นับถอยหลังจาก "เวลาจบ" ตามนาฬิกาจริง จึงอยู่รอดเมื่อสลับแท็บ/เปิด Pose tracker
+- การ์ด Resting: progress bar, ปุ่ม −30s (`cutRestTime`, เหลืออย่างน้อย 1 วินาที), +30s (`addRestTime`), Skip (`stopRestTimer`)
 - ถ้ากด Home ระหว่างนาฬิกาเดิน → `MainActivity.onUserLeaveHint` → `enterPictureInPictureMode` (อัตราส่วน 3:2, Android 8+)
 - ในโหมด PiP หน้าจอวาดแค่ไอคอนนาฬิกา + เวลาที่เหลือตัวใหญ่
-- (ใน `WorkoutViewModel` มีชุดฟังก์ชันนาฬิกาพักอีกชุด แต่ไม่มีใครเรียกใช้)
 
 ### 5.5 บันทึกด้วยเสียง
 - เช็กเน็ต → เปิด `RecognizerIntent.ACTION_RECOGNIZE_SPEECH` ด้วยภาษาเดียวกับแอป
@@ -203,7 +203,7 @@ VM ยังคำนวณ `radarChartData` (สมดุลกล้ามเ�
 | บันทึกเซต | `WorkoutScreen` | `WorkoutViewModel.addWorkout`, ตาราง `workout_log` |
 | แนะนำน้ำหนักจาก RPE | `WorkoutScreen` | `WorkoutViewModel.fetchSmartSuggestion` |
 | บันทึกด้วยเสียง | `WorkoutScreen` | `parseVoiceCommand` |
-| นาฬิกาพัก/PiP | `WorkoutScreen`, `MainActivity` | – |
+| นาฬิกาพัก/PiP | `WorkoutScreen`, `MainActivity` | `WorkoutViewModel` (rest timer) |
 | แคลอรีที่เผาผลาญ | `WorkoutScreen` (dialog Finish) | `CalorieBurnModel`, `ml/train_calorie_model.py` |
 | AI Workout | `AiWorkoutGeneratorSheet` | `WorkoutGenerator`, `WorkoutViewModel.getAiGeneratorContext`, `RecoveryCalculator` |
 | กล้องเช็กท่า | `AiPoseTrackerScreen` | `PoseAngleMath`, `CameraSession` |

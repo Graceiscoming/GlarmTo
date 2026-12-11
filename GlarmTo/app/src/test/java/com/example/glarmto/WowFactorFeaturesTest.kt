@@ -187,17 +187,16 @@ class WowFactorFeaturesTest {
 
     @Test
     fun `test PiP Rest Timer logic in WorkoutViewModel`() = runTest {
-        val viewModel = WorkoutViewModel(repository, TestTexts.english)
+        // The timer counts down to a wall-clock end time; drive that clock with the test scheduler.
+        val viewModel = WorkoutViewModel(repository, TestTexts.english, clock = { testScheduler.currentTime })
 
         // Initial setup
         assertEquals(0, viewModel.restTimeSeconds.value)
         assertFalse(viewModel.isTimerRunning.value)
 
-        // Set and start timer
-        viewModel.setRestTimer(2) // 2 seconds
+        // Start a 2 second rest
+        viewModel.startRestTimer(2)
         assertEquals(2, viewModel.restTimeSeconds.value)
-        
-        viewModel.startRestTimer()
         assertTrue(viewModel.isTimerRunning.value)
 
         // Advance 1 second
@@ -209,9 +208,13 @@ class WowFactorFeaturesTest {
         advanceTimeBy(1001)
         assertEquals(0, viewModel.restTimeSeconds.value)
         assertFalse(viewModel.isTimerRunning.value)
-        
-        // Add additional time
+
+        // Adding time only applies to a running rest
         viewModel.addRestTime(30)
-        assertEquals(30, viewModel.restTimeSeconds.value)
+        assertEquals(0, viewModel.restTimeSeconds.value)
+        viewModel.startRestTimer(10)
+        viewModel.addRestTime(30)
+        assertEquals(40, viewModel.restTimeSeconds.value)
+        viewModel.stopRestTimer()
     }
 }

@@ -69,14 +69,35 @@
   ผู้ใช้ใหม่ที่ไม่เคยสร้าง routine จะเห็นแค่ท่าแรกของแผน AI
 - **แนวทางแก้:** แสดงปุ่ม Next เมื่อ `routineQueue.isNotEmpty()` แยกจากปุ่ม Load routine
 
-### H3. เซสชันที่กำลังซ้อมหายง่าย (ยืนยันแล้ว)
+### H3. เซสชันที่กำลังซ้อมหายง่าย ✅ แก้แล้ว
+
+> **แก้แล้ว:**
+> - เมื่อ `WorkoutViewModel` ถูกสร้าง (เช่นเปิดแอปใหม่หลังระบบฆ่า process) จะเรียก `repository.resumeOrCloseUnfinishedSessions()`
+>   เซสชันล่าสุดที่ยังไม่จบและเริ่มไม่เกิน 12 ชม. (`RESUME_SESSION_WITHIN_MS`) จะกลับมาเป็นเซสชันที่กำลังซ้อม (stopwatch นับต่อจากเวลาเริ่มจริง)
+>   ที่เหลือจะถูกปิดให้อัตโนมัติ: เวลาจบ = เซตสุดท้าย (หรือเวลาเริ่มถ้าไม่มี) ชื่อ default แบบเดียวกับตอนกด Finish
+> - กด Start ระหว่างกำลังกู้เซสชันจะไม่สร้างเซสชันซ้อน
+> - นาฬิกาพักย้ายไปอยู่ใน `WorkoutViewModel` (`startRestTimer`, `addRestTime`, `cutRestTime`, `stopRestTimer`) นับถอยหลังจากเวลาจบจริง จึงไม่รีเซ็ตเมื่อสลับแท็บ/เปิด Pose tracker และไม่คลาดเมื่อ coroutine สะดุด; กด Finish แล้วหยุดนาฬิกาด้วย
+> - เซสชันบันทึกลงวันที่เริ่มเสมอ แม้ผู้ใช้จะเปลี่ยนไปดูวันอื่นระหว่างซ้อม (เดิมใช้วันที่กำลังดูอยู่ตอนกด Finish)
+>
+> เทสต์: `UnfinishedSessionTest` (5), `WorkoutSessionRestoreTest` (5) **ยังเหลือ:** นาฬิกาพักเองยังหายถ้าระบบฆ่า process (ไม่ได้บันทึกลง DB) ยังไม่ได้ลองบนเครื่องจริง
+
+รายละเอียดเดิมของปัญหา:
 - เซสชันที่ active อยู่แค่ในหน่วยความจำของ `WorkoutViewModel` (`activeSessionId`, `startTime`)
   ถ้าระบบฆ่า process (พักนานแล้วเปิดแอปอื่น) แถว session ใน DB ค้างที่ `endTimeInMillis = null`, `durationSeconds = 0` ตลอดไป และหน้าจอกลับเป็น "ยังไม่เริ่ม"
 - นาฬิกาพักเก็บใน `remember` ของ `WorkoutScreen` ⇒ สลับแท็บหรือเปิด Pose tracker (หน้าจอ `return` ก่อนถึง `remember`) แล้วนาฬิการีเซ็ต
 - ใน `WorkoutViewModel` มี `setRestTimer`, `startRestTimer`, `stopRestTimer`, `addRestTime` อยู่แล้วแต่**ไม่มีใครเรียก**
 - **แนวทางแก้:** ย้ายนาฬิกาพักไปใช้ชุดใน VM; ตอนเปิดหน้า Workout ให้หา session ล่าสุดที่ `endTimeInMillis IS NULL` แล้วกู้กลับ (หรือถามว่าจะจบ/ทำต่อ)
 
-### H4. เวลาของเซตคือ 00:00 ไม่ใช่เวลาจริง ทำให้ Recovery/AI คลาด (ยืนยันแล้ว)
+### H4. เวลาของเซตคือ 00:00 ไม่ใช่เวลาจริง ทำให้ Recovery/AI คลาด ✅ แก้แล้ว
+
+> **แก้แล้ว:** เพิ่มคอลัมน์ `workout_log.loggedAtMillis` (DB version 14, `MIGRATION_13_14`)
+> - เซตใหม่: บันทึกวันนี้ = เวลาตอนกด, บันทึกย้อนไปเมื่อวาน = เที่ยงวันของวันนั้น (`SetTime.loggedAtFor`); เซตที่คัดลอกมาก็ใช้กติกาเดียวกัน
+> - แถวเก่า: migration ใส่เวลาเริ่มของเซสชันให้เซตที่อยู่ในเซสชัน ที่เหลือเป็น 0 (= ใช้วันเหมือนเดิม)
+> - `RecoveryCalculator` และ `getAiGeneratorContext` ใช้ `performedAtMillis()` (เวลาจริง ถ้าไม่รู้ใช้วัน)
+>
+> เทสต์: `SetTimeTest` (5) + 2 กรณีใหม่ใน `DatabaseMigrationTest`
+
+รายละเอียดเดิมของปัญหา:
 - `WorkoutEntity.dateInMillis` = 00:00 ของวันที่เลือก
 - `RecoveryCalculator` และ `WorkoutGenerator` ใช้ค่านี้เป็น "เวลาที่เล่น" ⇒ ซ้อมตอน 20:00 จะถูกคิดว่าผ่านไปแล้ว 20 ชม. ตั้งแต่บันทึก การ์ด Recovery จึงบอกว่าฟื้นตัวมากเกินจริง
 - **แนวทางแก้:** เพิ่มคอลัมน์ `createdAtMillis` (migration 13→14) ใช้กับ recovery; หรือใช้ `startTimeInMillis` ของเซสชันที่เซตอยู่
@@ -163,7 +184,7 @@
 - `refreshGoal` ว่างเปล่า
 - `showNoInternetDialog` ใน Nutrition ไม่เคยถูกตั้งเป็น true
 - `LoginScreen` รับ `onBack` แต่ไม่ได้ใช้ และมีคอมเมนต์เก่าค้าง
-- ชุดนาฬิกาพักใน `WorkoutViewModel` (ดู H3)
+- ~~ชุดนาฬิกาพักใน `WorkoutViewModel`~~ ตอนนี้ใช้งานแล้ว (H3)
 - dependency `pose-detection-accurate` ไม่ได้ใช้ (เพิ่มขนาด APK)
 
 ### L3. Export ไม่ครบ และไม่มี import
@@ -179,7 +200,7 @@
 - log tag คัดลอกมาจาก scanner (`"Scanner"`)
 
 ### L6. `CLAUDE.md` ล้าสมัย
-- บอก DB version 12 (จริง 13), ไม่พูดถึง `ui/util/`, `LanguageManager`, `productLookup` และระบบสองภาษา
+- บอก DB version 12 (จริง 14), ไม่พูดถึง `ui/util/`, `LanguageManager`, `productLookup` และระบบสองภาษา
 
 ### L7. บัญชีผู้ใช้
 - ไม่มีกฎความยาวรหัสผ่าน (รหัส 1 ตัวอักษรก็ได้)
@@ -208,5 +229,5 @@
 1. ~~C1~~ แก้แล้ว — เหลือเรื่องบัญชีเก่าที่รหัสว่างไปแล้ว
 2. ~~H1, H2~~ แก้แล้ว
 3. ~~M3~~ แก้แล้ว
-4. **H3, H4** — ต้องมี migration/ออกแบบเพิ่ม
+4. ~~H3, H4~~ แก้แล้ว
 5. M ที่เหลือ และ L ตามสะดวก (L6 อัปเดต CLAUDE.md ทำได้ทันที)

@@ -146,6 +146,16 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
             }
         )
 
+    /** What [getUnfinishedSessions] returns; tests fill it in. */
+    val unfinishedSessions = mutableListOf<WorkoutSessionEntity>()
+
+    override fun getUnfinishedSessions(username: String): List<WorkoutSessionEntity> =
+        unfinishedSessions.filter { it.username == username && it.endTimeInMillis == null }
+            .sortedByDescending { it.startTimeInMillis }
+
+    override fun getLastSetTimeInSession(sessionId: Int): Long? =
+        insertedWorkouts.filter { it.sessionId == sessionId && it.loggedAtMillis > 0 }.maxOfOrNull { it.loggedAtMillis }
+
     override fun getWorkoutsForSession(sessionId: Int, username: String) =
         flowOf(insertedWorkouts.filter { it.sessionId == sessionId && it.username == username })
 

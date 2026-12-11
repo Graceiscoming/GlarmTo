@@ -2,13 +2,13 @@
 
 ## ผลล่าสุด
 
-รันหลังแก้ C1, H1, H2, M3 ด้วย `.\gradlew testDebugUnitTest`:
+รันหลังแก้ C1, H1, H2, M3, H3, H4 ด้วย `.\gradlew testDebugUnitTest`:
 
 | รายการ | จำนวน |
 |---|---|
-| ไฟล์เทสต์ | 61 |
-| เทสต์ทั้งหมด | **537** |
-| ผ่าน | 537 |
+| ไฟล์เทสต์ | 64 |
+| เทสต์ทั้งหมด | **554** |
+| ผ่าน | 554 |
 | ล้มเหลว / error / ข้าม | 0 / 0 / 0 |
 | เวลา build+test | ~1 นาที (เมื่อ compile ไว้แล้ว) |
 
@@ -71,10 +71,12 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 ### ฐานข้อมูล / Repository / XP
 | ไฟล์ | # | ตรวจอะไร |
 |---|---|---|
-| `DatabaseMigrationTest` | 6 | migration ทุกขั้นถึง 13 บน SQLite จริง |
+| `DatabaseMigrationTest` | 8 | migration ทุกขั้นถึง 14 บน SQLite จริง (รวม loggedAtMillis และ query เซสชันค้าง) |
+| `UnfinishedSessionTest` | 5 | เซสชันค้าง: กู้กลับ / ปิดให้ที่เซตสุดท้าย |
 | `GlarmToRepositoryTest`, `GlarmToRepositoryFeaturesTest` | 10, 8 | CRUD, ช่วงวัน, copy from yesterday, streak, stats |
 | `XpLedgerTest` | 23 | XP ต่อแถว, ลบแล้วหักคืนเท่าที่ได้, เพดาน 300, Mutex |
 | `XPLimitAndMidnightTest` | 4 | เพดานรายวันรีเซ็ตข้ามคืน |
+| `WorkoutSessionRestoreTest` | 5 | VM กู้เซสชัน, ไม่สร้างเซสชันซ้อน, นาฬิกาพักตามนาฬิกาจริง |
 | `ProfileSettingsTest` | 7 | บันทึกโปรไฟล์/เป้าแคลอรีไม่ทับ XP, เป้าที่ตั้งเองอยู่รอด, การบันทึกพร้อม XP ไม่หายทั้งคู่ |
 | `LevelMathTest` | 9 | สูตร level |
 | `GlarmToExportTest` | 5 | JSON/CSV |
@@ -91,6 +93,7 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 | ไฟล์ | # | ตรวจอะไร |
 |---|---|---|
 | `RecoveryCalculatorTest` | 4 | โมเดล 48 ชม. |
+| `SetTimeTest` | 5 | เวลาของเซต และ recovery นับจากเวลาจริง |
 | `ProgressiveOverloadTest` | 6 | deload/เพิ่มน้ำหนัก |
 | `WorkoutGeneratorDeterminismTest` | 1 | seed เดียวกันได้แผนเดียวกัน |
 | `OfflineAIFeaturesTest`, `WowFactorFeaturesTest`, `MLKitWowFactorsTest` | 4, 5, 9 | generator, CalorieBurnModel, PoseAngleMath, OCR parser ฯลฯ |
@@ -128,7 +131,7 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 
 - หน้าจอ Onboarding เอง (เทสต์ครอบที่ repository/DAO แล้ว แต่ยังไม่มี UI test ว่าหน้าจอเรียกเมธอดที่ถูก)
 - การเลื่อนคิว routine/AI workout บนหน้าจอ (ไม่มี UI test)
-- นาฬิกาพักและ PiP
+- การเข้า PiP (ต้องใช้เครื่องจริง)
 - กล้อง/ML Kit จริง (เทสต์ได้แค่ส่วน logic รอบๆ)
 - เทสต์บนเครื่องจริงทั้งหมด
 

@@ -412,6 +412,26 @@ class GlarmToRepository(
         }
     }
     
+    /**
+     * Saves the onboarding answers for the logged-in user and marks the profile as set up.
+     * Only the profile columns change: the password and everything else on the row stay as they are.
+     * Returns false when no user is logged in or the row does not exist.
+     */
+    suspend fun saveOnboardingProfile(
+        age: Int,
+        isMale: Boolean,
+        weight: Double,
+        height: Double,
+        dailyGoal: Int,
+        goal: String,
+        workoutDays: Int
+    ): Boolean = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext false
+        val updated = dao.saveOnboardingProfile(username, age, isMale, weight, height, dailyGoal, goal, workoutDays)
+        if (updated > 0) sessionManager.setProfileSetup(true)
+        updated > 0
+    }
+
     fun logout() {
         sessionManager.logoutUser()
     }

@@ -26,6 +26,26 @@ interface GlarmToDao {
     @Query("UPDATE user_log SET password = :password WHERE username = :username")
     fun updatePassword(username: String, password: String): Int
 
+    /**
+     * Saves the first-time profile from onboarding. Changes only these columns, so the password,
+     * createdAt, XP and other settings already on the row are kept.
+     */
+    @Query(
+        "UPDATE user_log SET age = :age, isMale = :isMale, weight = :weight, height = :height, " +
+            "dailyGoal = :dailyGoal, goal = :goal, workoutDays = :workoutDays, profileSetup = 1 " +
+            "WHERE username = :username"
+    )
+    fun saveOnboardingProfile(
+        username: String,
+        age: Int,
+        isMale: Boolean,
+        weight: Double,
+        height: Double,
+        dailyGoal: Int,
+        goal: String,
+        workoutDays: Int
+    ): Int
+
     @Query("SELECT * FROM user_log WHERE username = :username LIMIT 1")
     fun getUser(username: String): Flow<UserEntity?>
 

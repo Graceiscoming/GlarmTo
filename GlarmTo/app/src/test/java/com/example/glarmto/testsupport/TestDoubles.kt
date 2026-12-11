@@ -43,6 +43,26 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         return 1
     }
 
+    override fun saveOnboardingProfile(
+        username: String,
+        age: Int,
+        isMale: Boolean,
+        weight: Double,
+        height: Double,
+        dailyGoal: Int,
+        goal: String,
+        workoutDays: Int
+    ): Int {
+        val current = mockUserFlow.value
+        if (current == null || current.username != username) return 0
+        // Same columns as the real query; everything else on the row is kept.
+        mockUserFlow.value = current.copy(
+            age = age, isMale = isMale, weight = weight, height = height,
+            dailyGoal = dailyGoal, goal = goal, workoutDays = workoutDays, profileSetup = true
+        )
+        return 1
+    }
+
     override fun updatePassword(username: String, password: String): Int {
         passwordUpdates.add(username to password)
         val current = mockUserFlow.value

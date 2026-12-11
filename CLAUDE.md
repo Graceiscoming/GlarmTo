@@ -38,3 +38,8 @@ No lint/format tooling is configured beyond Android defaults. `clean_for_release
 ## Testing notes
 
 Unit tests live in `app/src/test/java/com/example/glarmto/`. ViewModel/repository tests use Robolectric (`*RobolectricTest`) plus `kotlinx-coroutines-test`; `unitTests.isIncludeAndroidResources = true` is set for this. Dependency versions are in `gradle/libs.versions.toml` (CameraX, ML Kit, and accompanist versions are hardcoded in `app/build.gradle.kts`).
+
+## Commits and pull requests
+
+- All commits and PRs are the user's own work (author `Graceiscoming`). Never add `Co-Authored-By: Claude …`, "Generated with Claude Code", or any other line crediting Claude or Anthropic to a commit message, PR title/body, tag, or release note.
+- Never set the commit author or committer to Claude/Anthropic; use the repo's git `user.name`/`user.email` as configured.

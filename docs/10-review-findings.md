@@ -159,7 +159,7 @@
 
 > **แก้แล้ว:** `nutrition_log` + `protein`, `carbs`, `fat` (กรัม, DB version 15) สแกนแล้วเติมให้ ฟอร์มมีช่องกรอกเอง (ไม่บังคับ)
 > การ์ด progress แสดง "กินไปแล้ว" ของแต่ละมาโคร และแต่ละรายการแสดงมาโครของตัวเอง; คัดลอกจากเมื่อวานได้มาโครด้วย บาร์โค้ดที่จำไว้ก็จำมาโครด้วย
-> **ยังเหลือ:** Export JSON/CSV ยังไม่มีมาโคร (ดู L3) และยังไม่ได้ดูหน้าจอบนเครื่องจริง
+> Export JSON/CSV มีมาโครแล้ว (L3) และเห็นช่องใหม่บน emulator แล้ว
 
 รายละเอียดเดิมของปัญหา:
 - `BarcodeNutrition` มีมาโคร แต่ `NutritionEntity` เก็บแค่ `calories` ⇒ การ์ดมาโครในหน้า Nutrition แสดงแค่ "เป้าหมาย" ไม่มี "กินไปแล้ว"
@@ -229,20 +229,23 @@
 - ~~ชุดนาฬิกาพักใน `WorkoutViewModel`~~ ตอนนี้ใช้งานแล้ว (H3)
 - dependency `pose-detection-accurate` ไม่ได้ใช้ (เพิ่มขนาด APK)
 
-### L3. Export ไม่ครบ และไม่มี import ⚠️ แก้บางส่วน
+### L3. Export ไม่ครบ และไม่มี import ✅ แก้แล้ว
 
 > **แก้แล้ว:** JSON `exportVersion: 2` มีโปรไฟล์ (อายุ น้ำหนัก ส่วนสูง เพศ เป้าหมาย วันซ้อม เวลาพัก) xp/level, sessions, routines, `loggedAtMillis` และมาโครอาหาร (ไม่มีรหัสผ่าน) CSV ใส่มาโครท้ายช่อง extras ของอาหาร
-> **ยังเหลือ:** ยังไม่มีการ import กลับเข้าแอป
+> **Import:** ปุ่ม "นำเข้าข้อมูลสำรอง JSON" บน Dashboard อ่านไฟล์ v1/v2 (`GlarmToImport` + `MiniJson`) แล้วเพิ่มแถวเข้าบัญชีที่ล็อกอิน (`importUserData`): เซตผูกกับเซสชันใหม่, ข้ามแถวที่มีอยู่แล้ว (นำเข้าซ้ำไม่เพิ่ม), ไม่ให้ XP, XP รวมเป็นของไฟล์ถ้ามากกว่า, โปรไฟล์จากไฟล์แทนของเดิม (เทสต์ `ImportBackupTest`)
 
 - JSON ไม่มี sessions, routines, xp/level/โปรไฟล์ ⇒ ใช้เป็น backup จริงไม่ได้ (ยิ่งสำคัญเพราะปิด auto backup ไว้)
 
-### L4. Widget คงที่ (ยังไม่แก้)
+### L4. Widget คงที่ ✅ แก้แล้ว
+
+> **แก้แล้ว:** แสดงเซตวันนี้ + streak, kcal ที่กิน/เป้า, น้ำ/เป้า ของผู้ใช้ที่ล็อกอิน (`getTodaySummary`, เทสต์ `TodaySummaryTest`) แตะแล้วเปิดแอป อัปเดตเมื่อแอปไปอยู่เบื้องหลัง (`MainActivity.onStop`) และทุกชั่วโมง
+
 - แสดงข้อความ 2 บรรทัด ไม่มีข้อมูลจริง และแอปไม่เคยสั่ง `updateAll`
 
-### L5. Pose tracker ⚠️ แก้บางส่วน
+### L5. Pose tracker ✅ แก้แล้ว
 
 > **แก้แล้ว:** นับครั้ง squat (`SquatRepCounter`: ลงต่ำกว่า 90° แล้วยืนเกิน 160° = 1 ครั้ง) และแสดงบนจอ, ใช้ขาข้างที่กล้องเห็นชัดกว่า, วาดโครงกระดูกด้วย scale เดียวกันสองแกน + offset แบบ FILL_CENTER (`FillCenterTransform`), เขียน state บน main thread, log tag `AiPoseTracker` (เทสต์ `SquatTrackingTest`)
-> **ยังเหลือ:** รองรับแค่ squat และยังไม่ได้ลองกับกล้องจริง
+> **เพิ่ม:** เลือกท่าได้ 5 ท่า (squat, lunge, วิดพื้น, ม้วนแขน, ดันไหล่) ผ่าน `PoseExercise` + `RepCounter` เปลี่ยนท่าแล้วนับใหม่ **ยังไม่ได้ลองกับกล้องจริง** (มุมที่ตั้งไว้อาจต้องจูน)
 
 - รองรับเฉพาะ Squat ขาซ้าย, ไม่นับครั้ง
 - scale X/Y แยกกันโดยไม่คิด crop ของ `FILL_CENTER` ⇒ เส้นโครงกระดูกอาจเลื่อน
@@ -255,33 +258,33 @@
 
 - บอก DB version 12 (จริง 15), ไม่พูดถึง `ui/util/`, `LanguageManager`, `productLookup` และระบบสองภาษา
 
-### L7. บัญชีผู้ใช้ ⚠️ แก้บางส่วน
+### L7. บัญชีผู้ใช้ ✅ แก้แล้ว
 
 > **แก้แล้ว:** บัญชีใหม่ต้องมีรหัสอย่างน้อย 6 ตัว (`MIN_PASSWORD_LENGTH`, บัญชีเก่าใช้ได้ตามเดิม), ชื่อถูก trim และชื่อที่ต่างแค่ตัวพิมพ์ใหญ่เล็กถือว่าซ้ำ; login ด้วยตัวพิมพ์ไหนก็ได้แล้วเข้าบัญชีชื่อจริง (DAO `findUserIgnoreCase`, เทสต์ `AccountRulesTest`)
-> **ยังเหลือ:** ยังไม่มีหน้าเปลี่ยนรหัส/ลบบัญชี
+> **เพิ่ม:** แท็บ "บัญชี" ในหน้าโปรไฟล์ (`ui/calculator/AccountSettings.kt`): เปลี่ยนรหัส (ต้องใส่รหัสเดิม) และลบบัญชี (ต้องใส่รหัส ลบข้อมูลทุกตารางของผู้ใช้นั้น แล้วกลับหน้า welcome) `changePassword` / `deleteAccount` ใน repository
 
 - ไม่มีกฎความยาวรหัสผ่าน (รหัส 1 ตัวอักษรก็ได้)
 - username แยกตัวพิมพ์ใหญ่เล็ก (`Grace` ≠ `grace`) และไม่ได้ trim ช่องว่าง
 - ไม่มีทางเปลี่ยนรหัส/ลบบัญชี
 
-### L8. โค้ดซ้ำ / ไฟล์ใหญ่ ⚠️ แก้บางส่วน
+### L8. โค้ดซ้ำ / ไฟล์ใหญ่ ✅ แก้แล้ว
 
 > **แก้แล้ว:** `OneRepMax.epley()` ใช้ทั้ง 3 ที่ (เทสต์ `OneRepMaxTest`), โค้ดหา 00:00 ที่ซ้ำใน Repository/History/Calculator/Workout เปลี่ยนไปใช้ `CalendarDayUtils`
-> **ยังเหลือ:** แยก `WorkoutScreen.kt` เป็นไฟล์ย่อย
+> **แยกไฟล์:** `WorkoutScreen.kt` จาก 1,291 เหลือ ~800 บรรทัด ย้ายออกไป `VoiceCommandParser.kt`, `RestTimerViews.kt` (การ์ดนาฬิกาพัก + PiP), `WorkoutDialogs.kt` (Finish, เลือก routine, confetti), `SessionCard.kt`
 
 - สูตร Epley 1RM ซ้ำ 3 ที่ (Workout ฟอร์ม, Workout รายการ, Calculator) ⇒ ย้ายเป็น `OneRepMax.epley()` ใน util
 - การหา 00:00 ของวันเขียนซ้ำหลายที่ ทั้งที่มี `CalendarDayUtils`
 - `WorkoutScreen.kt` 1,322 บรรทัด ควรแยกเป็น `ActiveSessionCard`, `SetLogForm`, `RestTimerCard`, `SessionList`, `FinishDialog`
 
-### L9. เล็กๆ น้อยๆ ⚠️ แก้บางส่วน
+### L9. เล็กๆ น้อยๆ ✅ แก้แล้ว
 
 > **แก้แล้ว:** `FileOutputStream.use {}`, `ProductCache.put` เป็น `@Synchronized`, สี avatar/BMI/เลเวลในโปรไฟล์ใช้สีจากธีม, `ExampleInstrumentedTest` ใช้ package จริง, CSV ใส่ `\` หน้า `;` ในชื่อ
-> **ยังเหลือ (ต้องทำเองตอนปล่อย):** เพิ่ม `versionCode` ก่อนอัปโหลด และลองติดตั้ง release build จริง
+> **ปล่อยเวอร์ชัน:** `versionCode = 2`, `versionName = "1.1"`; `assembleRelease` (minify + shrink) build ผ่าน แต่ยังไม่ได้ sign/ติดตั้งตัว release ต้อง sign ด้วย key ของคุณเองก่อนอัปโหลด และต้องเพิ่ม versionCode ทุกครั้งที่ปล่อย
 
 - `InstagramShareHelper` เขียนไฟล์ด้วย `FileOutputStream` โดยไม่ใช้ `use {}` (ถ้า compress throw ไฟล์จะไม่ถูกปิด)
 - `ProductCache.put` ไม่ thread-safe (อ่าน index → เขียน index) ถ้าบันทึกพร้อมกันสองตัวอาจทำ index หาย
 - avatar และข้อความ BMI ในโปรไฟล์ใช้สีขาวตายตัว
-- `versionCode = 1` — ต้องเพิ่มทุกครั้งก่อนอัปโหลด Play Store
+- ~~`versionCode = 1`~~ ตอนนี้ 2 — ต้องเพิ่มทุกครั้งก่อนอัปโหลด Play Store
 - `ExampleInstrumentedTest` คาด package `com.example.glarmto` แต่ applicationId จริงคือ `com.graceiscoming.glarmto` ⇒ fail บนเครื่อง
 - `proguard-rules.pro` ว่าง: release build เปิด minify แล้ว ควรลองติดตั้ง release จริงสักครั้งว่า ML Kit/Room/Glance ไม่พัง
 - ~~DatePicker ของ Nutrition พึ่งช่วง 7 วัน~~ ตอนนี้ทุกหน้าใช้ `isNotFutureDay` (แก้พร้อม M2)
@@ -296,4 +299,6 @@
 3. ~~M3~~ แก้แล้ว
 4. ~~H3, H4~~ แก้แล้ว
 5. ~~M1–M10~~ แก้ครบแล้ว
-6. L: แก้ L1, L2, L6 ครบ; L3, L5, L7, L8, L9 บางส่วน; เหลือ import ข้อมูล, widget จริง (L4), ท่าอื่นใน pose tracker, เปลี่ยนรหัส/ลบบัญชี, แยก WorkoutScreen
+6. ~~L1–L9~~ แก้ครบแล้ว
+
+**ทดสอบบน emulator (11 ธ.ค. 2026):** ติดตั้ง build ใหม่ทับแอปที่มี DB version 13 → migrate เป็น 15 ได้ ผู้ใช้เดิมยังอยู่ ไม่ crash หน้า Dashboard, โปรไฟล์ > บัญชี และ Nutrition แสดงผลถูก ยังไม่ได้ลอง: กล้อง (pose/สแกน), PiP, widget บนหน้าโฮม, import ไฟล์จริง, release build ที่ sign แล้ว

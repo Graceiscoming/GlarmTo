@@ -99,7 +99,11 @@
 | `onboarding/OnboardingScreen.kt` | ตั้งโปรไฟล์ครั้งแรก: เพศ อายุ น้ำหนัก ส่วนสูง เป้าหมาย วันซ้อม → คำนวณ TDEE |
 | `dashboard/DashboardScreen.kt` (514) | หน้า Home: XP bar, ปุ่มประวัติ/ภาษา/ธีม/logout, แชร์ IG, export JSON, สถิติ 7/30 วัน, heatmap 91 วัน, น้ำ, สรุปเซต/อาหารวันนี้, กราฟ volume 7 วัน, การ์ด Muscle Recovery |
 | `dashboard/DashboardViewModel.kt` (257) | state ของ Dashboard + export + แชร์ IG |
-| `workout/WorkoutScreen.kt` (1322) | หน้าซ้อม: เริ่ม/จบเซสชัน, ฟอร์มบันทึกเซต, เสียง, routine queue, นาฬิกาพัก + PiP, รายการเซสชันของวัน, confetti; มีฟังก์ชัน `parseVoiceCommand` อยู่หัวไฟล์ |
+| `workout/WorkoutScreen.kt` (~800) | หน้าซ้อม: เริ่ม/จบเซสชัน, ฟอร์มบันทึกเซต, เสียง, routine queue, รายการเซสชันของวัน |
+| `workout/VoiceCommandParser.kt` | `parseVoiceCommand` แยกชื่อท่า/น้ำหนัก/ครั้งจากเสียง |
+| `workout/RestTimerViews.kt` | `RestTimerCard`, `PipRestTimer` |
+| `workout/WorkoutDialogs.kt` | `FinishWorkoutDialog`, `RoutinePickerDialog`, `ConfettiBurst` |
+| `workout/SessionCard.kt` | การ์ดเซสชันที่บันทึกแล้ว (กดเพื่อดูเซต) |
 | `workout/WorkoutViewModel.kt` (357) | state การซ้อม, stopwatch, เพิ่ม/ลบเซต, คำแนะนำน้ำหนักจาก RPE, เตรียมข้อมูลให้ AI Generator |
 | `workout/AiWorkoutGeneratorSheet.kt` | Bottom sheet เลือกเวลา/อุปกรณ์/กล้ามเนื้อ → แสดงแผน → Start |
 | `workout/AiPoseTrackerScreen.kt` | กล้องหน้า + ML Kit Pose: วาดโครงกระดูก และบอกความลึก Squat |
@@ -114,7 +118,8 @@
 | `routines/RoutineViewModel.kt` | เพิ่ม/ลบ routine |
 | `history/HistoryScreen.kt` (335) | ประวัติรายวัน/รายเดือน จัดกลุ่มตามเซสชันและวัน ลบเซตได้ |
 | `history/HistoryViewModel.kt` | query ตามวันหรือเดือนที่เลือก |
-| `calculator/CalculatorScreen.kt` (517) | 3 แท็บ: My Profile (ดู/แก้โปรไฟล์, XP, BMI), 1RM, Plate Load |
+| `calculator/CalculatorScreen.kt` (517) | 4 แท็บ: My Profile (ดู/แก้โปรไฟล์, XP, BMI), 1RM, Plate Load, Account |
+| `calculator/AccountSettings.kt` | แท็บ Account: เปลี่ยนรหัสผ่าน, ลบบัญชี |
 | `calculator/CalculatorViewModel.kt` | บันทึกโปรไฟล์ (คำนวณ TDEE ใหม่) |
 | `theme/Theme.kt` | `GlarmToTheme` + color scheme 5 แบบ (มืดทั้งหมด) |
 | `theme/Color.kt` | ค่าสีของแต่ละธีม |
@@ -157,7 +162,7 @@
 
 | ที่อยู่ | หน้าที่ |
 |---|---|
-| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 70 ไฟล์ (รวม 575 เทสต์) |
+| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 72 ไฟล์ (รวม 584 เทสต์) |
 | `app/src/test/java/com/example/glarmto/testsupport/` | 3 ไฟล์: `RecordingFakeGlarmToDao`, `StaticFakeSessionManager`/`MutableFakeSessionManager`, `MainDispatcherRule`, ตัวอ่าน strings.xml จริง (`StringFiles`, `XmlTexts`, `TestTexts`) |
 | `app/src/test/java/com/example/glarmto/ui/workout/VoiceCommandParserTest.kt` | เทสต์ `parseVoiceCommand` |
 | `app/src/test/resources/robolectric.properties` | `sdk=35` |

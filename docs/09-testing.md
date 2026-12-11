@@ -2,13 +2,13 @@
 
 ## ผลล่าสุด
 
-รันหลังแก้ C1, H1–H4, M1–M10 และ L ส่วนใหญ่ ด้วย `.\gradlew testDebugUnitTest`:
+รันหลังแก้ C1, H1–H4, M1–M10 และ L1–L9 ด้วย `.\gradlew testDebugUnitTest`:
 
 | รายการ | จำนวน |
 |---|---|
-| ไฟล์เทสต์ | 70 |
-| เทสต์ทั้งหมด | **575** |
-| ผ่าน | 575 |
+| ไฟล์เทสต์ | 72 |
+| เทสต์ทั้งหมด | **584** |
+| ผ่าน | 584 |
 | ล้มเหลว / error / ข้าม | 0 / 0 / 0 |
 | เวลา build+test | ~1 นาที (เมื่อ compile ไว้แล้ว) |
 
@@ -76,7 +76,8 @@ Repository ในเทสต์มักสร้างแบบ `GlarmToReposi
 | `GlarmToRepositoryTest`, `GlarmToRepositoryFeaturesTest` | 10, 8 | CRUD, ช่วงวัน, copy from yesterday, streak, stats |
 | `XpLedgerTest` | 23 | XP ต่อแถว, ลบแล้วหักคืนเท่าที่ได้, เพดาน 300, Mutex |
 | `XpDayAndMacrosTest` | 6 | ลบของเก่าไม่คืนโควต้าวันนี้, บันทึกวันที่ได้ XP, มาโครของมื้ออาหาร |
-| `SquatTrackingTest`, `OneRepMaxTest`, `AccountRulesTest` | 3, 3, 3 | วาดโครงกระดูกแบบ FILL_CENTER + นับครั้ง squat, สูตร 1RM, กติกาบัญชี (รหัส ≥ 6, ชื่อไม่สนตัวพิมพ์) |
+| `SquatTrackingTest`, `OneRepMaxTest`, `AccountRulesTest` | 5, 3, 5 | วาดโครงกระดูก FILL_CENTER, นับครั้ง 5 ท่า, สูตร 1RM, กติกาบัญชี + เปลี่ยนรหัส/ลบบัญชี |
+| `ImportBackupTest`, `TodaySummaryTest` | 4, 1 | อ่าน JSON/นำเข้า (ไม่ซ้ำ), ตัวเลขบน widget |
 | `XPLimitAndMidnightTest` | 4 | เพดานรายวันรีเซ็ตข้ามคืน |
 | `WorkoutSessionRestoreTest` | 5 | VM กู้เซสชัน, ไม่สร้างเซสชันซ้อน, นาฬิกาพักตามนาฬิกาจริง |
 | `ProfileSettingsTest` | 7 | บันทึกโปรไฟล์/เป้าแคลอรีไม่ทับ XP, เป้าที่ตั้งเองอยู่รอด, การบันทึกพร้อม XP ไม่หายทั้งคู่ |

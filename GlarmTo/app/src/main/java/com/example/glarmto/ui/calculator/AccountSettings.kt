@@ -95,7 +95,7 @@ fun AccountSettings(onAccountDeleted: () -> Unit) {
                 Text(stringResource(R.string.delete_account_explain), style = MaterialTheme.typography.bodySmall)
                 Button(
                     onClick = { deletePassword = ""; deleteMessage = null; showDeleteDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.delete_account)) }
             }

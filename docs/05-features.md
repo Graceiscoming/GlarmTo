@@ -75,7 +75,7 @@
 - ปุ่ม **Start** → `vm.startWorkout()`: insert แถว `workout_sessions` (start = ตอนนี้, date = วันที่เลือก) แล้วเริ่ม stopwatch
 - ถ้ามีเซสชันที่ยังไม่จบค้างอยู่ (แอปถูกปิดระหว่างซ้อม) และเริ่มไม่เกิน 12 ชม. หน้า Workout จะกลับมาอยู่ในเซสชันนั้นเอง; เก่ากว่านั้นถูกปิดให้อัตโนมัติ
 - ปุ่ม **AI Workout** → เปิด `AiWorkoutGeneratorSheet` (ทำงานออฟไลน์ ไม่ต้องมีเน็ต)
-- ปุ่ม **AI Form Tracker (camera)** → เปิด `AiPoseTrackerScreen` แทนทั้งหน้า
+- ปุ่ม **AI Form Tracker (camera)** → เปิด `AiPoseTrackerScreen` แทนทั้งหน้า เลือกท่าได้ 5 ท่า (`PoseExercise`) นับครั้งด้วย `RepCounter`
 - ส่วนล่างแสดง "Logged sessions" ของวันที่เลือก (การ์ดกางได้: ชื่อ, จำนวนเซต, เวลา, ดาว, โน้ต, รายการเซต, ปุ่มลบ) และ "Uncategorized sets" (เซตที่ไม่อยู่ในเซสชันใดของวันนั้น)
 
 ### 5.2 เลือกวัน
@@ -188,8 +188,8 @@
 ## 11. App Widget
 
 **ไฟล์:** `ui/widget/GlarmToWidget.kt`, `ui/widget/GlarmToWidgetReceiver.kt`, `res/xml/glarmto_widget_info.xml`, `res/layout/glarmto_widget_initial.xml`
-- Widget บนหน้าโฮม แสดงข้อความคงที่ 2 บรรทัด (หัวข้อ + คำโปรย) ตามภาษาที่เลือกในแอป
-- ไม่มีข้อมูลผู้ใช้ และแอปไม่ได้สั่งอัปเดต widget (ระบบอัปเดตเองทุก 24 ชม.)
+- Widget บนหน้าโฮม แสดงของวันนี้: จำนวนเซต + streak, kcal ที่กิน/เป้า, น้ำ/เป้า (ไม่มีคนล็อกอิน = ข้อความทักทาย) ตามภาษาที่เลือกในแอป แตะแล้วเปิดแอป
+- อัปเดตเมื่อออกจากแอป (`MainActivity.onStop` → `updateAll`) และระบบอัปเดตทุก 1 ชม. ข้อมูลจาก `GlarmToRepository.getTodaySummary()`
 
 ## ตารางสรุป: ฟีเจอร์ → ไฟล์หลัก
 

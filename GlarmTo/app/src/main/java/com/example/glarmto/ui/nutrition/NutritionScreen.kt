@@ -54,12 +54,19 @@ fun NutritionScreen() {
 
     var foodName by remember { mutableStateOf("") }
     var calories by remember { mutableStateOf("") }
+    // Optional grams, filled in by a scan or typed by hand.
+    var protein by remember { mutableStateOf("") }
+    var carbs by remember { mutableStateOf("") }
+    var fat by remember { mutableStateOf("") }
     var isEditingGoal by remember { mutableStateOf(false) }
     var tempGoal by remember { mutableStateOf(dailyGoal.toString()) }
 
     val focusManager = LocalFocusManager.current
 
     val totalConsumed = nutritions.sumOf { it.calories }
+    val eatenProtein = nutritions.sumOf { it.protein }
+    val eatenCarbs = nutritions.sumOf { it.carbs }
+    val eatenFat = nutritions.sumOf { it.fat }
     val progress = if (dailyGoal > 0) (totalConsumed.toFloat() / dailyGoal).coerceIn(0f, 1f) else 0f
     val remaining = (dailyGoal - totalConsumed).coerceAtLeast(0)
     val totalWater = waterEntries.sumOf { it.amountMl }
@@ -69,9 +76,7 @@ fun NutritionScreen() {
     } ?: Triple(0, 0, 0)
 
     val isNutritionDateValid = remember(selectedDate, today) {
-        val (start, end) = CalendarDayUtils.nutritionEditableLocalRange(today)
-        val day = CalendarDayUtils.normalizeToLocalDayStart(selectedDate)
-        day in start..end
+        CalendarDayUtils.isEditableDay(selectedDate, today)
     }
 
     var activeScannerMode by remember { mutableStateOf<ScannerMode?>(null) }
@@ -89,10 +94,16 @@ fun NutritionScreen() {
                 foodName = if (macroData.per100g) named + " " + context.getString(R.string.per_100g_suffix) else named
                 if (macroData.nutritionKnown) {
                     calories = macroData.calories.toString()
+                    protein = macroData.protein.takeIf { it > 0 }?.toString() ?: ""
+                    carbs = macroData.carbs.takeIf { it > 0 }?.toString() ?: ""
+                    fat = macroData.fats.takeIf { it > 0 }?.toString() ?: ""
                     barcodeToRemember = null
                 } else {
                     // Only the name is known: the user fills in the calories from the pack, and we remember them.
                     calories = ""
+                    protein = ""
+                    carbs = ""
+                    fat = ""
                     barcodeToRemember = scannedBarcode
                 }
                 activeScannerMode = null
@@ -103,26 +114,14 @@ fun NutritionScreen() {
         return // Take over the entire screen while scanning
     }
 
-    var showNoInternetDialog by remember { mutableStateOf(false) }
-
-    if (showNoInternetDialog) {
-        AlertDialog(
-            onDismissRequest = { showNoInternetDialog = false },
-            title = { Text(stringResource(R.string.no_internet_connection), fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.please_connect_to_the_internet_to_use_this)) },
-            confirmButton = {
-                TextButton(onClick = { showNoInternetDialog = false }) { Text(stringResource(R.string.ok)) }
-            }
-        )
-    }
-
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = selectedDate,
         selectableDates = object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 val localDay = CalendarDayUtils.localDayStartFromMaterialPickerUtc(utcTimeMillis)
-                return CalendarDayUtils.isMillisInNutritionEditableRange(localDay)
+                // Older days can be opened to look at (read-only); future days can't be picked.
+                return CalendarDayUtils.isNotFutureDay(localDay)
             }
         }
     )
@@ -226,6 +225,12 @@ fun NutritionScreen() {
                         .fillMaxWidth()
                         .height(12.dp)
                 )
+                if (eatenProtein + eatenCarbs + eatenFat > 0) {
+                    Text(
+                        stringResource(R.string.f_macros_eaten, eatenProtein, eatenCarbs, eatenFat),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
                 user?.let { u ->
                     Text(
                         stringResource(R.string.f_macro_split_p_c_f_g_g_g_edit_in_profile, u.macroProteinPct, u.macroCarbPct, u.macroFatPct, pG, cG, fG),
@@ -313,14 +318,20 @@ fun NutritionScreen() {
                                 val cal = calories.trim().toIntOrNull()
                                 if (cal != null && cal > 0) {
                                     val name = if (foodName.isNotBlank()) foodName.trim() else context.getString(R.string.quick_add)
-                                    viewModel.addNutrition(foodName = name, calories = cal)
+                                    val p = protein.trim().toIntOrNull() ?: 0
+                                    val c = carbs.trim().toIntOrNull() ?: 0
+                                    val f = fat.trim().toIntOrNull() ?: 0
+                                    viewModel.addNutrition(foodName = name, calories = cal, protein = p, carbs = c, fat = f)
                                     barcodeToRemember?.let {
                                         (context.applicationContext as GlarmToApplication).productLookup
-                                            .remember(it, BarcodeNutrition(name, cal, 0, 0, 0))
+                                            .remember(it, BarcodeNutrition(name, cal, p, c, f))
                                     }
                                     barcodeToRemember = null
                                     foodName = ""
                                     calories = ""
+                                    protein = ""
+                                    carbs = ""
+                                    fat = ""
                                     focusManager.clearFocus()
                                 }
                             },
@@ -333,6 +344,23 @@ fun NutritionScreen() {
                         }
                     }
                     
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            Triple(protein, R.string.protein_g) { v: String -> protein = v },
+                            Triple(carbs, R.string.carbs_g) { v: String -> carbs = v },
+                            Triple(fat, R.string.fat_g) { v: String -> fat = v }
+                        ).forEach { (value, labelRes, onChange) ->
+                            OutlinedTextField(
+                                value = value,
+                                onValueChange = onChange,
+                                label = { Text(stringResource(labelRes)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f),
+                                singleLine = true
+                            )
+                        }
+                    }
+
                     if (barcodeToRemember != null) {
                         Text(
                             stringResource(R.string.barcode_enter_calories_hint),
@@ -392,6 +420,13 @@ fun NutritionScreen() {
                         Column {
                             Text(item.foodName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Text(stringResource(R.string.f_kcal, item.calories), color = MaterialTheme.colorScheme.primary)
+                            if (item.protein + item.carbs + item.fat > 0) {
+                                Text(
+                                    stringResource(R.string.f_item_macros, item.protein, item.carbs, item.fat),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         if (isNutritionDateValid) {
                             IconButton(onClick = { viewModel.deleteNutrition(item.id) }) {

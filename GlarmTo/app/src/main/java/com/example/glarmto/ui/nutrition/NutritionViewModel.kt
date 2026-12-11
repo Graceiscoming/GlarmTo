@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -71,19 +70,20 @@ class NutritionViewModel(
 
     fun updateDailyGoal(goal: Int) {
         viewModelScope.launch {
-            val user = repository.getUserFlow().firstOrNull()
-            if (user != null) {
-                repository.updateUser(user.copy(dailyGoal = goal))
-            }
+            repository.updateDailyGoal(goal)
         }
     }
 
-    fun addNutrition(foodName: String, calories: Int) {
+    /** Adds a meal to the selected day. Macros are grams; 0 means not known. */
+    fun addNutrition(foodName: String, calories: Int, protein: Int = 0, carbs: Int = 0, fat: Int = 0) {
         viewModelScope.launch {
             val nutrition = NutritionEntity(
                 foodName = foodName,
                 calories = calories,
-                dateInMillis = _selectedDate.value // Save to selected date
+                dateInMillis = _selectedDate.value, // Save to selected date
+                protein = protein.coerceAtLeast(0),
+                carbs = carbs.coerceAtLeast(0),
+                fat = fat.coerceAtLeast(0)
             )
             repository.insertNutrition(nutrition)
         }

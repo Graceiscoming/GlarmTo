@@ -1,6 +1,10 @@
 package com.example.glarmto
 
 import android.os.Bundle
+import com.example.glarmto.ui.widget.GlarmToWidget
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -53,6 +58,14 @@ import android.os.Build
  * determines the initial destination based on user authentication state.
  */
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        // Leaving the app: refresh the home-screen widget with whatever was logged.
+        lifecycleScope.launch {
+            runCatching { GlarmToWidget().updateAll(applicationContext) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -73,19 +86,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val application = applicationContext as GlarmToApplication
             val currentTheme by application.themeManager.currentTheme.collectAsState()
-
-            LanguageProvider(application.languageManager) {
-            GlarmToTheme(themeName = currentTheme) {
-                val startDest = if (application.repository.getCurrentUser() != null) {
-                    if (application.repository.isProfileSetup()) {
-                        Screen.Dashboard.route
-                    } else {
-                        "onboarding"
-                    }
+            // Decided once: recomputing it when the theme or language changes would hand NavHost a new
+            // start destination and reset the back stack.
+            val startDest = remember {
+                if (application.repository.getCurrentUser() != null) {
+                    if (application.repository.isProfileSetup()) Screen.Dashboard.route else "onboarding"
                 } else {
                     "welcome"
                 }
+            }
 
+            LanguageProvider(application.languageManager) {
+            GlarmToTheme(themeName = currentTheme) {
                 androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
                     if (currentTheme == com.example.glarmto.data.preferences.ThemeManager.THEME_AURA) {
                         com.example.glarmto.ui.theme.AnimatedAuraBackground()
@@ -241,7 +253,11 @@ fun MainScreen(startDestination: String) {
             composable(Screen.Routines.route) { com.example.glarmto.ui.routines.RoutinesScreen() }
             composable(Screen.Workout.route) { WorkoutScreen() }
             composable(Screen.Nutrition.route) { NutritionScreen() }
-            composable(Screen.Calculator.route) { CalculatorScreen() }
+            composable(Screen.Calculator.route) {
+                CalculatorScreen(onAccountDeleted = {
+                    navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
+                })
+            }
         }
     }
 }

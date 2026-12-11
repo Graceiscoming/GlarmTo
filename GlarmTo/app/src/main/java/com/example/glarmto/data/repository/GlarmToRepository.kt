@@ -6,12 +6,17 @@ import com.example.glarmto.data.local.entity.RoutineEntity
 import com.example.glarmto.data.local.entity.UserEntity
 import com.example.glarmto.data.local.entity.WaterEntity
 import com.example.glarmto.data.local.entity.WorkoutEntity
+import com.example.glarmto.data.local.entity.WorkoutSessionEntity
 import com.example.glarmto.data.util.GlarmToExport
 import com.example.glarmto.data.util.LevelMath
 import com.example.glarmto.data.util.PasswordHasher
 import com.example.glarmto.data.preferences.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import com.example.glarmto.data.util.CalendarDayUtils
+import com.example.glarmto.data.util.GlarmToImport
+import com.example.glarmto.data.util.HealthCalculator
+import com.example.glarmto.data.util.SetTime
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.sync.Mutex
@@ -36,7 +41,13 @@ class GlarmToRepository(
 ) {
 
     companion object {
-        private const val DAY_MS = 24L * 60 * 60 * 1000
+        /** Midnight of the day before [dayStart], stepping by calendar day so clock changes can't break it. */
+        private fun previousDayStart(dayStart: Long): Long =
+            Calendar.getInstance().apply { timeInMillis = dayStart; add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
+        /** An unfinished session younger than this is picked up again; older ones are closed. */
+        const val RESUME_SESSION_WITHIN_MS = 12L * 60 * 60 * 1000
+        /** Shortest password a new account may use. Older accounts keep working with what they have. */
+        const val MIN_PASSWORD_LENGTH = 6
         const val XP_PER_SET = 10
         const val XP_PER_MEAL = 5
         const val DAILY_XP_CAP = 300L
@@ -112,10 +123,11 @@ class GlarmToRepository(
     suspend fun insertWorkout(workout: WorkoutEntity, awardXp: Boolean = true) {
         val username = sessionManager.getCurrentUser() ?: return
         withContext(Dispatchers.IO) {
-            val id = dao.insertWorkout(workout.copy(username = username, xpAwarded = 0)).toInt()
+            val id = dao.insertWorkout(workout.copy(username = username, xpAwarded = 0, xpAwardedOn = 0)).toInt()
             if (awardXp) {
+                val day = CalendarDayUtils.localTodayStartMillis()
                 val earned = awardXP(XP_PER_SET)
-                if (earned > 0) dao.setWorkoutXp(id, earned)
+                if (earned > 0) dao.setWorkoutXpEarned(id, earned, day)
             }
         }
     }
@@ -124,8 +136,9 @@ class GlarmToRepository(
     suspend fun deleteWorkout(id: Int) {
         withContext(Dispatchers.IO) {
             val earned = dao.getWorkoutXp(id) ?: 0
+            val earnedOn = dao.getWorkoutXpDay(id) ?: 0L
             dao.deleteWorkout(id)
-            if (earned > 0) revokeXP(earned)
+            if (earned > 0) revokeXP(earned, earnedOn)
         }
     }
 
@@ -141,6 +154,36 @@ class GlarmToRepository(
         val username = sessionManager.getCurrentUser() ?: return
         withContext(Dispatchers.IO) {
             dao.updateWorkoutSession(session.copy(username = username))
+        }
+    }
+
+    /**
+     * Finds a session left unfinished (the app was closed or killed while training) and returns it so
+     * the Workout screen can carry on with it. Only the newest one, and only if it started less than
+     * [resumeWithinMillis] ago, is returned; every other unfinished session is closed, ending at its last
+     * set (or its start when it has none) with the name it would get from the Finish dialog's default.
+     */
+    suspend fun resumeOrCloseUnfinishedSessions(
+        now: Long = System.currentTimeMillis(),
+        resumeWithinMillis: Long = RESUME_SESSION_WITHIN_MS,
+        defaultName: (WorkoutSessionEntity) -> String = { "" }
+    ): WorkoutSessionEntity? {
+        val username = sessionManager.getCurrentUser() ?: return null
+        return withContext(Dispatchers.IO) {
+            val open = dao.getUnfinishedSessions(username)
+            val resume = open.firstOrNull()?.takeIf { now - it.startTimeInMillis in 0..resumeWithinMillis }
+            for (s in open) {
+                if (s === resume) continue
+                val end = maxOf(dao.getLastSetTimeInSession(s.sessionId) ?: s.startTimeInMillis, s.startTimeInMillis)
+                dao.updateWorkoutSession(
+                    s.copy(
+                        endTimeInMillis = end,
+                        durationSeconds = (end - s.startTimeInMillis) / 1000,
+                        sessionName = s.sessionName.ifBlank { defaultName(s) }
+                    )
+                )
+            }
+            resume
         }
     }
 
@@ -181,10 +224,11 @@ class GlarmToRepository(
     suspend fun insertNutrition(nutrition: NutritionEntity, awardXp: Boolean = true) {
         val username = sessionManager.getCurrentUser() ?: return
         withContext(Dispatchers.IO) {
-            val id = dao.insertNutrition(nutrition.copy(username = username, xpAwarded = 0)).toInt()
+            val id = dao.insertNutrition(nutrition.copy(username = username, xpAwarded = 0, xpAwardedOn = 0)).toInt()
             if (awardXp) {
+                val day = CalendarDayUtils.localTodayStartMillis()
                 val earned = awardXP(XP_PER_MEAL)
-                if (earned > 0) dao.setNutritionXp(id, earned)
+                if (earned > 0) dao.setNutritionXpEarned(id, earned, day)
             }
         }
     }
@@ -213,7 +257,108 @@ class GlarmToRepository(
         val workouts = dao.getAllWorkoutsForUser(username)
         val nutrition = dao.getAllNutritionForUser(username)
         val water = dao.getAllWaterForUser(username)
-        GlarmToExport.toJson(username, user, workouts, nutrition, water)
+        val sessions = dao.getAllSessionsForUser(username)
+        val routines = dao.getAllRoutinesForUser(username)
+        GlarmToExport.toJson(username, user, workouts, nutrition, water, sessions, routines)
+    }
+
+    /** What the home-screen widget shows for today. */
+    data class TodaySummary(
+        val sets: Int, val caloriesEaten: Int, val calorieGoal: Int,
+        val waterMl: Int, val waterGoalMl: Int, val streakDays: Int
+    )
+
+    /** Today's totals for the logged-in user, or null when nobody is logged in. */
+    suspend fun getTodaySummary(): TodaySummary? = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext null
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext null
+        val (start, end) = getDayRange(Calendar.getInstance())
+        TodaySummary(
+            sets = dao.getWorkoutsBetween(username, start, end).size,
+            caloriesEaten = dao.getNutritionBetween(username, start, end).sumOf { it.calories },
+            calorieGoal = user.dailyGoal,
+            waterMl = dao.getWaterForDate(start, end, username).firstOrNull().orEmpty().sumOf { it.amountMl },
+            waterGoalMl = user.dailyWaterGoalMl,
+            streakDays = getTrainingStreakDays()
+        )
+    }
+
+    /** How many rows an import added (rows already in the app are skipped, not counted). */
+    data class ImportSummary(val workouts: Int, val meals: Int, val water: Int, val sessions: Int, val routines: Int)
+
+    /**
+     * Adds the rows of a JSON export ([GlarmToExport.toJson]) to the logged-in user. Rows that are
+     * already there (same day and values) are skipped, so importing the same file twice adds nothing.
+     * Imported rows earn no XP; the total XP becomes the file's if that is higher. The profile from the
+     * file replaces the current one. Throws [IllegalArgumentException] for a file that is not an export.
+     */
+    suspend fun importUserData(json: String): ImportSummary = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext ImportSummary(0, 0, 0, 0, 0)
+        val backup = GlarmToImport.parse(json)
+
+        // Sessions first, so sets can point at their new session ids.
+        val existingSessions = dao.getAllSessionsForUser(username)
+        val sessionIdMap = HashMap<Int, Int>()
+        var sessionsAdded = 0
+        backup.sessions.forEach { s ->
+            val same = existingSessions.firstOrNull { it.startTimeInMillis == s.startTimeInMillis && it.sessionName == s.sessionName }
+            sessionIdMap[s.sessionId] = same?.sessionId ?: run {
+                sessionsAdded++
+                dao.insertWorkoutSession(s.copy(sessionId = 0, username = username)).toInt()
+            }
+        }
+
+        val workoutKeys = dao.getAllWorkoutsForUser(username)
+            .map { listOf(it.exerciseName, it.weight, it.reps, it.dateInMillis, it.loggedAtMillis) }.toMutableSet()
+        var workoutsAdded = 0
+        backup.workouts.forEach { w ->
+            if (workoutKeys.add(listOf(w.exerciseName, w.weight, w.reps, w.dateInMillis, w.loggedAtMillis))) {
+                dao.insertWorkout(w.copy(id = 0, username = username, sessionId = w.sessionId?.let { sessionIdMap[it] }, xpAwarded = 0, xpAwardedOn = 0))
+                workoutsAdded++
+            }
+        }
+
+        val mealKeys = dao.getAllNutritionForUser(username).map { listOf(it.foodName, it.calories, it.dateInMillis) }.toMutableSet()
+        var mealsAdded = 0
+        backup.nutrition.forEach { n ->
+            if (mealKeys.add(listOf(n.foodName, n.calories, n.dateInMillis))) {
+                dao.insertNutrition(n.copy(id = 0, username = username, xpAwarded = 0, xpAwardedOn = 0))
+                mealsAdded++
+            }
+        }
+
+        val waterKeys = dao.getAllWaterForUser(username).map { it.dateInMillis to it.amountMl }.toMutableSet()
+        var waterAdded = 0
+        backup.water.forEach { w ->
+            if (waterKeys.add(w.dateInMillis to w.amountMl)) {
+                dao.insertWater(w.copy(id = 0, username = username))
+                waterAdded++
+            }
+        }
+
+        val routineNames = dao.getAllRoutinesForUser(username).map { it.routineName to it.exercises }.toMutableSet()
+        var routinesAdded = 0
+        backup.routines.forEach { r ->
+            if (routineNames.add(r.routineName to r.exercises)) {
+                dao.insertRoutine(r.copy(id = 0, username = username))
+                routinesAdded++
+            }
+        }
+
+        backup.profile?.let { p ->
+            dao.updateProfileSettings(
+                username, p.age, p.weight, p.height, p.isMale, p.dailyGoal, p.defaultRestSeconds, p.workoutDays,
+                p.goal, p.macroProteinPct, p.macroCarbPct, p.macroFatPct, p.dailyWaterGoalMl
+            )
+            xpMutex.withLock {
+                val user = dao.getUser(username).firstOrNull()
+                if (user != null && p.xp > user.xp) {
+                    dao.updateXp(username, p.xp, LevelMath.levelForXp(p.xp), user.dailyXPEarned, user.lastXPDate)
+                }
+            }
+        }
+
+        ImportSummary(workoutsAdded, mealsAdded, waterAdded, sessionsAdded, routinesAdded)
     }
 
     suspend fun exportUserDataCsv(): String = withContext(Dispatchers.IO) {
@@ -247,24 +392,17 @@ class GlarmToRepository(
         val rangeEnd = getDayRange(todayCal).second
         val workouts = dao.getWorkoutsBetween(username, rangeStart, rangeEnd)
         val dayStarts = workouts.map { w ->
-            val c = Calendar.getInstance().apply {
-                timeInMillis = w.dateInMillis
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            c.timeInMillis
+            CalendarDayUtils.normalizeToLocalDayStart(w.dateInMillis)
         }.toSet()
         var cursor = todayStart
         if (!dayStarts.contains(cursor)) {
-            cursor -= DAY_MS
+            cursor = previousDayStart(cursor)
             if (!dayStarts.contains(cursor)) return@withContext 0
         }
         var streak = 0
         while (dayStarts.contains(cursor)) {
             streak++
-            cursor -= DAY_MS
+            cursor = previousDayStart(cursor)
         }
         streak
     }
@@ -278,6 +416,7 @@ class GlarmToRepository(
             }
             val (s, e) = getDayRange(prevCal)
             val list = dao.getWorkoutsBetween(username, s, e)
+            val loggedAt = SetTime.loggedAtFor(targetDayMillis)
             for (w in list) {
                 dao.insertWorkout(
                     w.copy(
@@ -285,7 +424,9 @@ class GlarmToRepository(
                         dateInMillis = targetDayMillis,
                         sessionId = sessionId,
                         username = username,
-                        xpAwarded = 0 // copying earns no XP, so deleting a copy must not take any back
+                        xpAwarded = 0, // copying earns no XP, so deleting a copy must not take any back
+                        xpAwardedOn = 0,
+                        loggedAtMillis = loggedAt
                     )
                 )
             }
@@ -303,7 +444,7 @@ class GlarmToRepository(
             val list = dao.getNutritionBetween(username, s, e)
             for (n in list) {
                 dao.insertNutrition(
-                    n.copy(id = 0, dateInMillis = targetDayMillis, username = username, xpAwarded = 0)
+                    n.copy(id = 0, dateInMillis = targetDayMillis, username = username, xpAwarded = 0, xpAwardedOn = 0)
                 )
             }
         }
@@ -313,8 +454,9 @@ class GlarmToRepository(
     suspend fun deleteNutrition(id: Int) {
         withContext(Dispatchers.IO) {
             val earned = dao.getNutritionXp(id) ?: 0
+            val earnedOn = dao.getNutritionXpDay(id) ?: 0L
             dao.deleteNutrition(id)
-            if (earned > 0) revokeXP(earned)
+            if (earned > 0) revokeXP(earned, earnedOn)
         }
     }
 
@@ -338,18 +480,25 @@ class GlarmToRepository(
     }
     
     // User functions
+    /**
+     * Creates an account. The name is trimmed, and a name that differs from an existing one only by
+     * upper/lower case ("grace" vs "Grace") counts as taken. Passwords shorter than [MIN_PASSWORD_LENGTH]
+     * are refused (the screen checks this first and says so).
+     */
     suspend fun register(username: String, password: String): Boolean {
+        val name = username.trim()
+        if (name.isEmpty() || password.length < MIN_PASSWORD_LENGTH) return false
         return withContext(Dispatchers.IO) {
-            val user = dao.getUser(username).firstOrNull()
+            val user = dao.getUser(name).firstOrNull() ?: dao.findUserIgnoreCase(name)
             if (user != null) {
                 false // User already exists
             } else {
-                val newUser = UserEntity(username = username, password = PasswordHasher.hash(password, passwordIterations))
+                val newUser = UserEntity(username = name, password = PasswordHasher.hash(password, passwordIterations))
                 // The insert ignores an existing username, which also catches two quick taps on Register.
                 if (dao.insertUser(newUser) == -1L) {
                     false
                 } else {
-                    sessionManager.loginUser(username)
+                    sessionManager.loginUser(name)
                     sessionManager.setProfileSetup(false)
                     true
                 }
@@ -365,8 +514,13 @@ class GlarmToRepository(
      *    password used becomes the account's password, instead of any password working forever.
      */
     suspend fun login(username: String, password: String): Boolean {
+        val typed = username.trim()
         return withContext(Dispatchers.IO) {
-            val user = dao.getUser(username).firstOrNull() ?: return@withContext false
+            // Exact name first; otherwise the same name typed in different case logs into that account.
+            val user = dao.getUser(typed).firstOrNull()?.takeIf { it.username == typed }
+                ?: dao.findUserIgnoreCase(typed)
+                ?: return@withContext false
+            val username = user.username
             val stored = user.password
             val accepted = when {
                 PasswordHasher.isHashed(stored) -> {
@@ -396,6 +550,50 @@ class GlarmToRepository(
         }
     }
 
+    enum class AccountResult { OK, WRONG_PASSWORD, TOO_SHORT, NOT_LOGGED_IN }
+
+    /** True when [typed] is the account's password (hashed, or an older plaintext one). */
+    private fun passwordMatches(stored: String, typed: String): Boolean = when {
+        PasswordHasher.isHashed(stored) -> PasswordHasher.verify(typed, stored)
+        stored.isEmpty() -> false
+        else -> PasswordHasher.constantTimeEquals(stored, typed)
+    }
+
+    /**
+     * Changes the logged-in user's password after checking the current one. An account that never had a
+     * password (empty, from very old versions) can set one without a current password.
+     */
+    suspend fun changePassword(currentPassword: String, newPassword: String): AccountResult = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        if (user.password.isNotEmpty() && !passwordMatches(user.password, currentPassword)) {
+            return@withContext AccountResult.WRONG_PASSWORD
+        }
+        if (newPassword.length < MIN_PASSWORD_LENGTH) return@withContext AccountResult.TOO_SHORT
+        storeHash(username, newPassword)
+        AccountResult.OK
+    }
+
+    /**
+     * Deletes the logged-in user and everything they logged (sets, sessions, meals, water, routines),
+     * after checking the password, then logs out. Other accounts on the device are not touched.
+     */
+    suspend fun deleteAccount(password: String): AccountResult = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext AccountResult.NOT_LOGGED_IN
+        if (user.password.isNotEmpty() && !passwordMatches(user.password, password)) {
+            return@withContext AccountResult.WRONG_PASSWORD
+        }
+        dao.deleteAllWorkoutsForUser(username)
+        dao.deleteAllSessionsForUser(username)
+        dao.deleteAllNutritionForUser(username)
+        dao.deleteAllWaterForUser(username)
+        dao.deleteAllRoutinesForUser(username)
+        dao.deleteUser(username)
+        sessionManager.logoutUser()
+        AccountResult.OK
+    }
+
     private fun storeHash(username: String, password: String) {
         dao.updatePassword(username, PasswordHasher.hash(password, passwordIterations))
     }
@@ -412,9 +610,76 @@ class GlarmToRepository(
         }
     }
     
+    /**
+     * Saves the onboarding answers for the logged-in user and marks the profile as set up.
+     * Only the profile columns change: the password and everything else on the row stay as they are.
+     * Returns false when no user is logged in or the row does not exist.
+     */
+    suspend fun saveOnboardingProfile(
+        age: Int,
+        isMale: Boolean,
+        weight: Double,
+        height: Double,
+        dailyGoal: Int,
+        goal: String,
+        workoutDays: Int
+    ): Boolean = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext false
+        val updated = dao.saveOnboardingProfile(username, age, isMale, weight, height, dailyGoal, goal, workoutDays)
+        if (updated > 0) sessionManager.setProfileSetup(true)
+        updated > 0
+    }
+
+    /**
+     * Saves the Profile tab form, changing only its own columns (XP and the password are kept).
+     * The calorie goal is recalculated only when an input to the TDEE formula changed, so a goal the
+     * user typed in on the Nutrition screen survives saving unrelated settings such as rest time.
+     * Returns false when no user is logged in or the row does not exist.
+     */
+    suspend fun saveProfileSettings(
+        age: Int,
+        weight: Double,
+        height: Double,
+        isMale: Boolean,
+        restSeconds: Int,
+        workoutDays: Int,
+        goal: String,
+        macroProteinPct: Int,
+        macroCarbPct: Int,
+        macroFatPct: Int,
+        dailyWaterGoalMl: Int
+    ): Boolean = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext false
+        val user = dao.getUser(username).firstOrNull() ?: return@withContext false
+        val tdeeInputsChanged = user.age != age || user.weight != weight || user.height != height ||
+            user.isMale != isMale || user.workoutDays != workoutDays || user.goal != goal
+        val dailyGoal = if (tdeeInputsChanged) {
+            HealthCalculator.calculateTdee(age, weight, height, isMale, workoutDays, goal)
+        } else {
+            user.dailyGoal
+        }
+        dao.updateProfileSettings(
+            username, age, weight, height, isMale, dailyGoal, restSeconds, workoutDays, goal,
+            macroProteinPct.coerceIn(0, 100), macroCarbPct.coerceIn(0, 100), macroFatPct.coerceIn(0, 100),
+            dailyWaterGoalMl.coerceIn(500, 10000)
+        ) > 0
+    }
+
+    /** Changes only the daily calorie goal of the logged-in user. */
+    suspend fun updateDailyGoal(dailyGoal: Int): Boolean = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext false
+        dao.updateDailyGoal(username, dailyGoal) > 0
+    }
+
     fun logout() {
+        sessionManager.clearRestTimer()
         sessionManager.logoutUser()
     }
+
+    /** See [SessionManager.saveRestTimer]. */
+    fun saveRestTimer(endsAtMillis: Long, totalSeconds: Int) = sessionManager.saveRestTimer(endsAtMillis, totalSeconds)
+    fun clearRestTimer() = sessionManager.clearRestTimer()
+    fun getRestTimer(): Pair<Long, Int>? = sessionManager.getRestTimer()
     
     fun getCurrentUser() = sessionManager.getCurrentUser()
     fun isProfileSetup() = sessionManager.isProfileSetup()
@@ -431,12 +696,7 @@ class GlarmToRepository(
         val username = sessionManager.getCurrentUser() ?: return@withLock 0
         val user = dao.getUser(username).firstOrNull() ?: return@withLock 0
 
-        val today = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val today = CalendarDayUtils.localTodayStartMillis()
 
         val currentDailyXP = if (user.lastXPDate < today) 0L else user.dailyXPEarned
 
@@ -451,45 +711,33 @@ class GlarmToRepository(
         val newTotalXP = user.xp + xpToAward
         val newDailyXP = currentDailyXP + xpToAward
 
-        dao.updateUser(user.copy(
-            xp = newTotalXP,
-            level = LevelMath.levelForXp(newTotalXP),
-            dailyXPEarned = newDailyXP,
-            lastXPDate = today
-        ))
+        dao.updateXp(username, newTotalXP, LevelMath.levelForXp(newTotalXP), newDailyXP, today)
         xpToAward
     }
 
     /**
      * Mirrors [awardXP] when removing a set (10) or meal (5). Total XP never below 0.
-     * Daily XP bucket is reduced only when [UserEntity.lastXPDate] is still "today".
+     *
+     * Today's quota (dailyXPEarned) is given back only for XP that was earned today: [earnedOnDay] is the
+     * midnight of the day the removed row earned it. Deleting an older row (or one whose day is unknown, 0)
+     * takes the XP back but frees no quota, so it can't be used to earn past the daily cap.
+     * Leave [earnedOnDay] null to give back the quota whenever XP was earned today (the old behaviour).
      */
-    suspend fun revokeXP(amount: Int) = xpMutex.withLock {
+    suspend fun revokeXP(amount: Int, earnedOnDay: Long? = null) = xpMutex.withLock {
         val username = sessionManager.getCurrentUser() ?: return@withLock
         val user = dao.getUser(username).firstOrNull() ?: return@withLock
 
-        val startOfToday = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val startOfToday = CalendarDayUtils.localTodayStartMillis()
 
         val newTotalXP = (user.xp - amount.toLong()).coerceAtLeast(0L)
 
-        val newDailyXP = if (user.lastXPDate >= startOfToday) {
+        val earnedToday = earnedOnDay == null || earnedOnDay == startOfToday
+        val newDailyXP = if (user.lastXPDate >= startOfToday && earnedToday) {
             (user.dailyXPEarned - amount).coerceAtLeast(0L)
         } else {
             user.dailyXPEarned
         }
 
-        dao.updateUser(
-            user.copy(
-                xp = newTotalXP,
-                level = LevelMath.levelForXp(newTotalXP),
-                dailyXPEarned = newDailyXP,
-                lastXPDate = user.lastXPDate
-            )
-        )
+        dao.updateXp(username, newTotalXP, LevelMath.levelForXp(newTotalXP), newDailyXP, user.lastXPDate)
     }
 }

@@ -18,7 +18,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.glarmto.GlarmToApplication
-import com.example.glarmto.data.local.entity.UserEntity
 import com.example.glarmto.data.util.HealthCalculator
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -143,18 +142,16 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     val tdeeResult = HealthCalculator.calculateTdee(a, w, h, isMale, days, goal)
 
                     coroutineScope.launch {
-                        val user = UserEntity(
-                            username = username,
+                        // Updates only the profile columns, so the password set at sign-up is kept.
+                        repository.saveOnboardingProfile(
                             age = a,
                             isMale = isMale,
                             weight = w,
                             height = h,
                             dailyGoal = tdeeResult, // Calculated with goal and days
-                            profileSetup = true,
                             goal = goal,
                             workoutDays = days
                         )
-                        repository.updateUser(user)
                         onComplete()
                     }
                 } else {

@@ -1,5 +1,6 @@
 package com.example.glarmto.ui.dashboard
 
+import com.example.glarmto.data.util.CalorieBurnModel
 import com.example.glarmto.data.util.ResourceTexts
 import com.example.glarmto.ui.util.LanguageToggleButton
 import com.example.glarmto.R
@@ -72,8 +73,20 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
     val todayWater by viewModel.todayWaterMl.collectAsState()
     val waterGoal by viewModel.waterGoalMl.collectAsState()
     val heatmapData by viewModel.heatmapData.collectAsState()
-    val radarData by viewModel.radarChartData.collectAsState()
     val sessions by viewModel.todaySessions.collectAsState()
+
+    // Import a JSON backup made with "Export JSON".
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) viewModel.importFromUri(uri) }
+    val importMessage by viewModel.importMessage.collectAsState()
+    val importContext = LocalContext.current
+    LaunchedEffect(importMessage) {
+        importMessage?.let {
+            android.widget.Toast.makeText(importContext, it, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.clearImportMessage()
+        }
+    }
 
     var showIgCustomizer by remember { mutableStateOf(false) }
     var igShowProfile by remember { mutableStateOf(true) }
@@ -123,7 +136,13 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                 Button(onClick = {
                     val durationMinutes = sessions.sumOf { it.durationSeconds } / 60
                     val timeStr = if (durationMinutes > 0) context.getString(R.string.f_minutes_short, durationMinutes.toString()) else context.getString(R.string.less_than_1_min)
-                    val caloriesStr = context.getString(R.string.f_kcal, (durationMinutes * 5).toString())
+                    // Same model as the Finish dialog, summed per session so the numbers match.
+                    val burned = user?.let { u ->
+                        sessions.sumOf { s ->
+                            CalorieBurnModel.estimateCaloriesBurned(u.isMale, u.age, u.height, u.weight, s.durationSeconds / 60.0)
+                        }
+                    } ?: 0
+                    val caloriesStr = context.getString(R.string.f_kcal, burned.toString())
                     val exercisesStr = context.getString(R.string.f_ig_sets_volume, workouts.size.toString(), totalVolume.toString())
 
                     val username = application.repository.getCurrentUser() ?: context.getString(R.string.guest)
@@ -227,7 +246,7 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                         ) {
                             com.example.glarmto.data.preferences.ThemeManager.availableThemes.forEach { themeName ->
                                 DropdownMenuItem(
-                                    text = { Text(themeName) },
+                                    text = { Text(stringResource(themeLabelRes(themeName))) },
                                     onClick = { 
                                         showThemeMenu = false
                                         application.themeManager.setTheme(themeName)
@@ -257,6 +276,15 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                 OutlinedButton(onClick = { viewModel.shareExportJson() }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.export_json), fontSize = 12.sp)
                 }
+                OutlinedButton(onClick = { viewModel.shareExportCsv() }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.export_csv), fontSize = 12.sp)
+                }
+            }
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.import_json), fontSize = 12.sp)
             }
         }
 
@@ -287,7 +315,7 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                         )
                     }
                     Text(
-                        "Volume: ${"%.0f".format(periodStats.totalVolume)} kg · Sets: ${periodStats.totalSets}",
+                        stringResource(R.string.f_period_volume_sets, "%.0f".format(periodStats.totalVolume), periodStats.totalSets),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -511,4 +539,13 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
             }
         }
     }
+}
+
+/** Display name (translated) for a stored theme id; the id itself stays as saved in preferences. */
+private fun themeLabelRes(themeName: String): Int = when (themeName) {
+    com.example.glarmto.data.preferences.ThemeManager.THEME_OCEAN -> R.string.theme_ocean
+    com.example.glarmto.data.preferences.ThemeManager.THEME_NEON -> R.string.theme_neon
+    com.example.glarmto.data.preferences.ThemeManager.THEME_FOREST -> R.string.theme_forest
+    com.example.glarmto.data.preferences.ThemeManager.THEME_AURA -> R.string.theme_aura
+    else -> R.string.theme_classic
 }

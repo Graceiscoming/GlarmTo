@@ -1,5 +1,6 @@
 package com.example.glarmto.ui.history
 
+import com.example.glarmto.data.util.SessionGrouping
 import com.example.glarmto.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
+import com.example.glarmto.data.util.CalendarDayUtils
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +51,6 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
     val nutrition by viewModel.nutrition.collectAsState()
 
     val workoutsBySession = workouts.groupBy { it.sessionId }
-    val matchedSessionIds = mutableSetOf<Int?>()
 
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
@@ -121,13 +122,7 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                         // Show Sessions
                         val groupedSessions = if (isMonthly) {
                             sessions.groupBy {
-                                val cal = Calendar.getInstance().apply { timeInMillis = it.dateInMillis }
-                                cal.apply {
-                                    set(Calendar.HOUR_OF_DAY, 0)
-                                    set(Calendar.MINUTE, 0)
-                                    set(Calendar.SECOND, 0)
-                                    set(Calendar.MILLISECOND, 0)
-                                }.timeInMillis
+                                CalendarDayUtils.normalizeToLocalDayStart(it.dateInMillis)
                             }.toSortedMap(compareByDescending { it })
                         } else {
                             mapOf(selectedDate to sessions)
@@ -142,7 +137,6 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                             }
                             items(dailySessions) { session ->
                                 val sessionWorkouts = workoutsBySession[session.sessionId] ?: emptyList()
-                                matchedSessionIds.add(session.sessionId)
                                 var expanded by remember { mutableStateOf(false) }
                                 
                                 Card(
@@ -201,8 +195,10 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                                                             Text(workout.exerciseName, fontWeight = FontWeight.SemiBold)
                                                             Text(stringResource(R.string.f_kg_x_reps, workout.weight, workout.reps), fontSize = 14.sp)
                                                         }
-                                                        IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
-                                                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                        if (CalendarDayUtils.isEditableDay(workout.dateInMillis)) {
+                                                            IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
+                                                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                            }
                                                         }
                                                     }
                                                     if (workout != sessionWorkouts.last()) Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
@@ -216,18 +212,12 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                         }
 
                         // Show Uncategorized
-                        val unmatchedIds = workoutsBySession.keys.filter { it !in matchedSessionIds }
+                        val unmatchedIds = SessionGrouping.unmatchedSessionIds(workoutsBySession.keys, sessions)
                         if (unmatchedIds.isNotEmpty()) {
                             val allUnmatched = unmatchedIds.flatMap { workoutsBySession[it] ?: emptyList() }
                             val groupedUnmatched = if (isMonthly) {
                                 allUnmatched.groupBy {
-                                    val cal = Calendar.getInstance().apply { timeInMillis = it.dateInMillis }
-                                    cal.apply {
-                                        set(Calendar.HOUR_OF_DAY, 0)
-                                        set(Calendar.MINUTE, 0)
-                                        set(Calendar.SECOND, 0)
-                                        set(Calendar.MILLISECOND, 0)
-                                    }.timeInMillis
+                                    CalendarDayUtils.normalizeToLocalDayStart(it.dateInMillis)
                                 }.toSortedMap(compareByDescending { it })
                             } else {
                                 mapOf(selectedDate to allUnmatched)
@@ -268,8 +258,10 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                                                                     Text(workout.exerciseName, fontWeight = FontWeight.SemiBold)
                                                                     Text(stringResource(R.string.f_kg_x_reps, workout.weight, workout.reps), fontSize = 14.sp)
                                                                 }
-                                                                IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
-                                                                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                                if (CalendarDayUtils.isEditableDay(workout.dateInMillis)) {
+                                                                    IconButton(onClick = { viewModel.deleteWorkout(workout.id) }) {
+                                                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                                                    }
                                                                 }
                                                             }
                                                             if (workout != dailyUnmatched.last()) Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
@@ -294,13 +286,7 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                         
                         val groupedNutrition = if (isMonthly) {
                             nutrition.groupBy {
-                                val cal = Calendar.getInstance().apply { timeInMillis = it.dateInMillis }
-                                cal.apply {
-                                    set(Calendar.HOUR_OF_DAY, 0)
-                                    set(Calendar.MINUTE, 0)
-                                    set(Calendar.SECOND, 0)
-                                    set(Calendar.MILLISECOND, 0)
-                                }.timeInMillis
+                                CalendarDayUtils.normalizeToLocalDayStart(it.dateInMillis)
                             }.toSortedMap(compareByDescending { it })
                         } else {
                             mapOf(selectedDate to nutrition)

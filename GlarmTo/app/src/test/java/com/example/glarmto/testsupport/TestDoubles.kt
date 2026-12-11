@@ -31,6 +31,9 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
 
     override fun getUser(username: String): Flow<UserEntity?> = mockUserFlow
 
+    override fun findUserIgnoreCase(username: String): UserEntity? =
+        (listOfNotNull(mockUserFlow.value) + insertedUsers).firstOrNull { it.username.equals(username, ignoreCase = true) }
+
     override fun insertUser(user: UserEntity): Long {
         insertedUsers.add(user)
         mockUserFlow.value = user
@@ -41,6 +44,80 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         lastUpdatedUser = user
         mockUserFlow.value = user
         return 1
+    }
+
+    override fun saveOnboardingProfile(
+        username: String,
+        age: Int,
+        isMale: Boolean,
+        weight: Double,
+        height: Double,
+        dailyGoal: Int,
+        goal: String,
+        workoutDays: Int
+    ): Int {
+        val current = mockUserFlow.value
+        if (current == null || current.username != username) return 0
+        // Same columns as the real query; everything else on the row is kept.
+        mockUserFlow.value = current.copy(
+            age = age, isMale = isMale, weight = weight, height = height,
+            dailyGoal = dailyGoal, goal = goal, workoutDays = workoutDays, profileSetup = true
+        )
+        return 1
+    }
+
+    override fun updateProfileSettings(
+        username: String,
+        age: Int,
+        weight: Double,
+        height: Double,
+        isMale: Boolean,
+        dailyGoal: Int,
+        restSeconds: Int,
+        workoutDays: Int,
+        goal: String,
+        macroProteinPct: Int,
+        macroCarbPct: Int,
+        macroFatPct: Int,
+        dailyWaterGoalMl: Int
+    ): Int = updateRow(username) {
+        it.copy(
+            age = age, weight = weight, height = height, isMale = isMale, dailyGoal = dailyGoal,
+            defaultRestSeconds = restSeconds, workoutDays = workoutDays, goal = goal,
+            macroProteinPct = macroProteinPct, macroCarbPct = macroCarbPct, macroFatPct = macroFatPct,
+            dailyWaterGoalMl = dailyWaterGoalMl
+        )
+    }
+
+    override fun updateDailyGoal(username: String, dailyGoal: Int): Int =
+        updateRow(username) { it.copy(dailyGoal = dailyGoal) }
+
+    override fun updateXp(username: String, xp: Long, level: Int, dailyXPEarned: Long, lastXPDate: Long): Int =
+        updateRow(username) { it.copy(xp = xp, level = level, dailyXPEarned = dailyXPEarned, lastXPDate = lastXPDate) }
+
+    /** Column-level updates: change the stored row in place, like the real SQL `UPDATE ... WHERE username`. */
+    private fun updateRow(username: String, change: (UserEntity) -> UserEntity): Int {
+        val current = mockUserFlow.value
+        if (current == null || current.username != username) return 0
+        mockUserFlow.value = change(current)
+        return 1
+    }
+
+    override fun deleteAllWorkoutsForUser(username: String): Int = removeFor(insertedWorkouts) { it.username == username }
+    override fun deleteAllSessionsForUser(username: String): Int = removeFor(insertedSessions) { it.username == username }
+    override fun deleteAllNutritionForUser(username: String): Int = removeFor(insertedNutrition) { it.username == username }
+    override fun deleteAllWaterForUser(username: String): Int = removeFor(insertedWater) { it.username == username }
+    override fun deleteAllRoutinesForUser(username: String): Int = removeFor(insertedRoutines) { it.username == username }
+    override fun deleteUser(username: String): Int {
+        val removed = removeFor(insertedUsers) { it.username == username }
+        if (mockUserFlow.value?.username == username) { mockUserFlow.value = null; return removed + 1 }
+        return removed
+    }
+
+    private fun <T> removeFor(list: MutableList<T>, match: (T) -> Boolean): Int {
+        val before = list.size
+        list.removeAll(match)
+        return before - list.size
     }
 
     override fun updatePassword(username: String, password: String): Int {
@@ -89,6 +166,16 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
             }
         )
 
+    /** What [getUnfinishedSessions] returns; tests fill it in. */
+    val unfinishedSessions = mutableListOf<WorkoutSessionEntity>()
+
+    override fun getUnfinishedSessions(username: String): List<WorkoutSessionEntity> =
+        unfinishedSessions.filter { it.username == username && it.endTimeInMillis == null }
+            .sortedByDescending { it.startTimeInMillis }
+
+    override fun getLastSetTimeInSession(sessionId: Int): Long? =
+        insertedWorkouts.filter { it.sessionId == sessionId && it.loggedAtMillis > 0 }.maxOfOrNull { it.loggedAtMillis }
+
     override fun getWorkoutsForSession(sessionId: Int, username: String) =
         flowOf(insertedWorkouts.filter { it.sessionId == sessionId && it.username == username })
 
@@ -106,6 +193,12 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         insertedNutrition.removeAll { it.id == id }
         return if (insertedNutrition.size < before) 1 else 0
     }
+
+    override fun getAllSessionsForUser(username: String): List<WorkoutSessionEntity> =
+        insertedSessions.filter { it.username == username }
+
+    override fun getAllRoutinesForUser(username: String): List<RoutineEntity> =
+        insertedRoutines.filter { it.username == username }
 
     override fun getRoutines(username: String) =
         flowOf(insertedRoutines.filter { it.username == username })
@@ -145,6 +238,24 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         insertedWorkouts[i] = insertedWorkouts[i].copy(xpAwarded = xp)
         return 1
     }
+
+    override fun setWorkoutXpEarned(id: Int, xp: Int, dayStart: Long): Int {
+        val i = insertedWorkouts.indexOfFirst { it.id == id }
+        if (i < 0) return 0
+        insertedWorkouts[i] = insertedWorkouts[i].copy(xpAwarded = xp, xpAwardedOn = dayStart)
+        return 1
+    }
+
+    override fun getWorkoutXpDay(id: Int): Long? = insertedWorkouts.find { it.id == id }?.xpAwardedOn
+
+    override fun setNutritionXpEarned(id: Int, xp: Int, dayStart: Long): Int {
+        val i = insertedNutrition.indexOfFirst { it.id == id }
+        if (i < 0) return 0
+        insertedNutrition[i] = insertedNutrition[i].copy(xpAwarded = xp, xpAwardedOn = dayStart)
+        return 1
+    }
+
+    override fun getNutritionXpDay(id: Int): Long? = insertedNutrition.find { it.id == id }?.xpAwardedOn
 
     override fun getNutritionXp(id: Int): Int? = insertedNutrition.find { it.id == id }?.xpAwarded
 

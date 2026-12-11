@@ -26,7 +26,7 @@ class GlarmToExportTest {
             rpe = 8
         )
         val json = GlarmToExport.toJson("u1", user, listOf(w), emptyList(), emptyList())
-        assertTrue(json.contains("\"exportVersion\": 1"))
+        assertTrue(json.contains("\"exportVersion\": 2"))
         assertTrue(json.contains("\"username\": \"u1\""))
         assertTrue(json.contains("\"exerciseName\": \"Bench\""))
         assertTrue(json.contains("\"rpe\": 8"))
@@ -56,7 +56,7 @@ class GlarmToExportTest {
             nutrition = listOf(NutritionEntity(1, "Rice, \"fried\"", 300, 2L, "u")),
             water = emptyList()
         )
-        assertTrue(csv.contains("nutrition,1,u,2,\"Rice, \"\"fried\"\";300\""))
+        assertTrue(csv.contains("nutrition,1,u,2,\"Rice, \"\"fried\"\";300;0;0;0\""))
     }
 
     @Test
@@ -67,6 +67,31 @@ class GlarmToExportTest {
             water = listOf(WaterEntity(1, "a,b", 3L, 250))
         )
         assertTrue(csv.contains("water,1,\"a,b\",3,250"))
+    }
+
+    @Test
+    fun `toCsv escapes semicolons in names so extras keep their fields`() {
+        val csv = GlarmToExport.toCsv(
+            workouts = emptyList(),
+            nutrition = listOf(NutritionEntity(1, "Rice; egg", 300, 2L, "u", protein = 10, carbs = 60, fat = 5)),
+            water = emptyList()
+        )
+        assertTrue(csv, csv.contains("nutrition,1,u,2,Rice\\; egg;300;10;60;5"))
+    }
+
+    @Test
+    fun `toJson v2 has profile, xp, sessions, routines and macros`() {
+        val user = UserEntity(username = "u1", age = 30, weight = 70.0, xp = 1234, level = 5, goal = "Bulk")
+        val json = GlarmToExport.toJson(
+            "u1", user, emptyList(),
+            listOf(NutritionEntity(1, "Egg", 80, 2L, "u1", protein = 6, carbs = 1, fat = 5)),
+            emptyList(),
+            sessions = listOf(com.example.glarmto.data.local.entity.WorkoutSessionEntity(sessionId = 3, startTimeInMillis = 10, dateInMillis = 0, username = "u1", sessionName = "Legs")),
+            routines = listOf(com.example.glarmto.data.local.entity.RoutineEntity(id = 4, username = "u1", routineName = "Push", exercises = "Bench|Dips"))
+        )
+        listOf("\"age\": 30", "\"xp\": 1234", "\"level\": 5", "\"goal\": \"Bulk\"", "\"protein\": 6",
+            "\"sessionName\": \"Legs\"", "\"endTimeInMillis\": null", "\"exercises\": [\"Bench\", \"Dips\"]"
+        ).forEach { assertTrue(it, json.contains(it)) }
     }
 
     @Test

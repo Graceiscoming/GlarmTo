@@ -5,7 +5,8 @@ import kotlin.math.max
 
 /**
  * Shared muscle-fatigue model: each logged set deals 15% damage to its muscle group,
- * which then recovers linearly back to 100% over 48 hours.
+ * which then recovers linearly back to 100% over 48 hours, counted from when the set was done
+ * ([performedAtMillis]), not from midnight of its day.
  * Used by both [com.example.glarmto.ui.workout.RecoveryViewModel] (dashboard display)
  * and [WorkoutGenerator] (so AI-generated routines avoid still-fatigued muscles).
  */
@@ -20,14 +21,15 @@ object RecoveryCalculator {
         for (w in workouts) {
             // Sets older than the recovery window are already fully healed; counting them would
             // make old history keep a muscle looking fatigued.
-            if (now - w.dateInMillis > RECOVERY_WINDOW_MS) continue
-            val muscle = ExerciseLibrary.getMuscleFor(w.exerciseName) ?: continue
+            val performedAt = w.performedAtMillis()
+            if (now - performedAt > RECOVERY_WINDOW_MS) continue
+            val muscle = ExerciseLibrary.classify(w.exerciseName) ?: continue
             val currentDamage = muscleDamageMap.getOrDefault(muscle, 0f)
             muscleDamageMap[muscle] = (currentDamage + DAMAGE_PER_SET).coerceAtMost(1.0f)
 
             val lastHit = muscleLastHitMap.getOrDefault(muscle, 0L)
-            if (w.dateInMillis > lastHit) {
-                muscleLastHitMap[muscle] = w.dateInMillis
+            if (performedAt > lastHit) {
+                muscleLastHitMap[muscle] = performedAt
             }
         }
 

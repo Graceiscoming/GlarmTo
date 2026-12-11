@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.glarmto.data.util.InstagramShareHelper
 import com.example.glarmto.data.util.CalendarDayUtils
-import com.example.glarmto.data.util.MuscleBalance
 import com.example.glarmto.data.util.TodayTracker
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -61,10 +60,6 @@ class DashboardViewModel(
     val dailyGoal: StateFlow<Int> = user
         .map { user -> user?.dailyGoal ?: 2500 }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2500)
-
-    fun refreshGoal() {
-        // Goal is now refreshed automatically via Room flow
-    }
 
     val todayWorkouts: StateFlow<List<WorkoutEntity>> = dayTracker.today.flatMapLatest { repository.getWorkoutsForDay(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -118,6 +113,27 @@ class DashboardViewModel(
             val chooser = Intent.createChooser(send, texts.get(R.string.export_json))
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             application.startActivity(chooser)
+        }
+    }
+
+    private val _importMessage = MutableStateFlow<String?>(null)
+    /** Result of the last import, shown once by the screen then cleared with [clearImportMessage]. */
+    val importMessage: StateFlow<String?> = _importMessage.asStateFlow()
+
+    fun clearImportMessage() { _importMessage.value = null }
+
+    /** Reads a JSON export the user picked and adds its rows to this account. */
+    fun importFromUri(uri: android.net.Uri) {
+        viewModelScope.launch {
+            _importMessage.value = try {
+                val text = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    application.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                } ?: throw IllegalArgumentException("unreadable")
+                val s = repository.importUserData(text)
+                texts.get(R.string.f_import_done, s.workouts, s.meals, s.water, s.sessions, s.routines)
+            } catch (e: Exception) {
+                texts.get(R.string.import_failed)
+            }
         }
     }
 
@@ -228,19 +244,6 @@ class DashboardViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val radarChartData: StateFlow<Map<String, Float>> = combine(repository.getUserFlow(), dayTracker.today) { _, _ -> Unit }
-        .flatMapLatest {
-            val cal = Calendar.getInstance()
-            val endMillis = repository.getDayRange(cal).second
-            cal.add(Calendar.DAY_OF_YEAR, -30) // Last 30 days for Radar
-            val startMillis = repository.getDayRange(cal).first
-
-            repository.getWorkoutsForRange(startMillis, endMillis).map { workouts ->
-                MuscleBalance.radarScores(workouts.map { it.exerciseName })
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 }
 
 class DashboardViewModelFactory(

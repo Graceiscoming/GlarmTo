@@ -14,8 +14,8 @@ android {
         applicationId = "com.graceiscoming.glarmto"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -85,7 +85,6 @@ dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:pose-detection:17.0.0")
-    implementation("com.google.mlkit:pose-detection-accurate:17.0.0")
     
     // Accompanist Permissions for Compose
     implementation("com.google.accompanist:accompanist-permissions:0.34.0")

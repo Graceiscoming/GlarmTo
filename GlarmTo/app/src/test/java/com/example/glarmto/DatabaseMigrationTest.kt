@@ -85,6 +85,7 @@ class DatabaseMigrationTest {
         )
         raw.execSQL("INSERT INTO workout_log VALUES (1, 'Squat', 100.0, 5, 1000, 'gym', NULL, 8)")
         raw.execSQL("INSERT INTO workout_log VALUES (2, 'Bench Press', 60.0, 8, 2000, 'gym', 7, NULL)")
+        raw.execSQL("INSERT INTO workout_sessions VALUES (7, 5000, NULL, 0, 2000, 'gym', '', '', 0, 0)")
         raw.execSQL("INSERT INTO nutrition_log VALUES (1, 'Rice', 300, 1000, 'gym')")
         raw.execSQL("INSERT INTO water_log VALUES (1, 'gym', 1000, 250)")
         raw.version = 12
@@ -173,9 +174,50 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `the migration chain has one step per version up to 13`() {
+    fun `sets get the start time of their session as their logged time`() {
+        createVersion12Database()
+        val dao = openWithRealMigrations().glarmToDao()
+
+        val workouts = dao.getAllWorkoutsForUser("gym").associateBy { it.id }
+        assertEquals("no session, time unknown", 0L, workouts.getValue(1).loggedAtMillis)
+        assertEquals("session 7 started at 5000", 5000L, workouts.getValue(2).loggedAtMillis)
+    }
+
+    @Test
+    fun `unfinished sessions and their last set time can be read after migration`() {
+        createVersion12Database()
+        val dao = openWithRealMigrations().glarmToDao()
+
+        assertEquals(listOf(7), dao.getUnfinishedSessions("gym").map { it.sessionId })
+        assertEquals(5000L, dao.getLastSetTimeInSession(7))
+        assertEquals(null, dao.getLastSetTimeInSession(99))
+    }
+
+    @Test
+    fun `old rows get unknown XP day and zero macros, and new meals keep their macros`() {
+        createVersion12Database()
+        val dao = openWithRealMigrations().glarmToDao()
+
+        assertEquals(0L, dao.getWorkoutXpDay(1))
+        assertEquals(0L, dao.getNutritionXpDay(1))
+        val rice = dao.getAllNutritionForUser("gym").single()
+        assertEquals(0, rice.protein + rice.carbs + rice.fat)
+
+        val id = dao.insertNutrition(
+            NutritionEntity(foodName = "Egg", calories = 80, dateInMillis = 3000, username = "gym", protein = 6, carbs = 1, fat = 5)
+        ).toInt()
+        dao.setNutritionXpEarned(id, 5, 86_400_000L)
+        val egg = dao.getAllNutritionForUser("gym").first { it.id == id }
+        assertEquals(6, egg.protein)
+        assertEquals(1, egg.carbs)
+        assertEquals(5, egg.fat)
+        assertEquals(86_400_000L, dao.getNutritionXpDay(id))
+    }
+
+    @Test
+    fun `the migration chain has one step per version up to 15`() {
         val migrations = AppDatabase.ALL_MIGRATIONS
-        assertEquals(12, migrations.size)
+        assertEquals(14, migrations.size)
         migrations.forEachIndexed { index, m ->
             assertEquals(index + 1, m.startVersion)
             assertEquals(index + 2, m.endVersion)

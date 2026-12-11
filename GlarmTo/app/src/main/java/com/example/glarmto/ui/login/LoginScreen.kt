@@ -40,8 +40,9 @@ fun LoginScreen(onBack: () -> Unit, onLoginSuccess: () -> Unit) {
             TopAppBar(
                 title = { Text("") },
                 navigationIcon = {
-                    // It expects an onBack to route back to WelcomeScreen, but it wasn't passed in params. Let's add it temporarily if needed or just use default local back dispatcher.
-                    // To keep it simple without breaking signature too much, normally we might pass (onBack: () -> Unit). Since we can't easily change the signature without modifying MainActivity right now, I'll update signature below.
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )

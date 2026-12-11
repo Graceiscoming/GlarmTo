@@ -14,7 +14,7 @@ import com.example.glarmto.data.local.entity.WaterEntity
 import com.example.glarmto.data.local.entity.WorkoutEntity
 import com.example.glarmto.data.local.entity.WorkoutSessionEntity
 
-@Database(entities = [WorkoutEntity::class, NutritionEntity::class, UserEntity::class, RoutineEntity::class, WorkoutSessionEntity::class, WaterEntity::class], version = 13, exportSchema = false)
+@Database(entities = [WorkoutEntity::class, NutritionEntity::class, UserEntity::class, RoutineEntity::class, WorkoutSessionEntity::class, WaterEntity::class], version = 15, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun glarmToDao(): GlarmToDao
@@ -126,9 +126,37 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // The real time a set was done. Older sets only know their day; for those that belong to a
+                // session the session's start time is the best guess, the rest stay 0 (= use the day).
+                db.execSQL("ALTER TABLE workout_log ADD COLUMN loggedAtMillis INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "UPDATE workout_log SET loggedAtMillis = (SELECT s.startTimeInMillis FROM workout_sessions s " +
+                        "WHERE s.sessionId = workout_log.sessionId) " +
+                        "WHERE sessionId IS NOT NULL AND EXISTS (SELECT 1 FROM workout_sessions s " +
+                        "WHERE s.sessionId = workout_log.sessionId)"
+                )
+            }
+        }
+
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // The day each row's XP was earned, so deleting an old row can't give back today's XP quota.
+                // Unknown (0) for existing rows.
+                db.execSQL("ALTER TABLE workout_log ADD COLUMN xpAwardedOn INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE nutrition_log ADD COLUMN xpAwardedOn INTEGER NOT NULL DEFAULT 0")
+                // Macros per meal (grams); existing meals only have calories.
+                db.execSQL("ALTER TABLE nutrition_log ADD COLUMN protein INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE nutrition_log ADD COLUMN carbs INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE nutrition_log ADD COLUMN fat INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_13_14, MIGRATION_14_15
         )
 
         fun getDatabase(context: Context): AppDatabase {

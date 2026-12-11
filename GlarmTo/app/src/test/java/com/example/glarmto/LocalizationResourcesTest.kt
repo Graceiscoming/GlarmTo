@@ -18,7 +18,7 @@ class LocalizationResourcesTest {
     private val sameInBothLanguages = setOf(
         "app_name", "ig_brand", "widget_title",
         "f_kg", "f_kcal", "f_ml", "f_ml_2", "f_ml_3", "f_xp", "f_bmi", "n_250_ml", "n_500_ml",
-        "f_kg_x_reps_dummy"
+        "f_kg_x_reps_dummy", "f_one_rm_suffix"
     )
 
     private fun placeholdersOf(text: String) =

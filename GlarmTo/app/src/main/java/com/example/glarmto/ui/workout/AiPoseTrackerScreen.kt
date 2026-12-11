@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.example.glarmto.data.util.PoseAngleMath
+import com.example.glarmto.data.util.FillCenterTransform
+import com.example.glarmto.data.util.SquatRepCounter
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
@@ -49,9 +51,10 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
     DisposableEffect(cameraSession) { onDispose { cameraSession.close() } }
 
     var detectedPose by remember { mutableStateOf<Pose?>(null) }
-    var scaleFactorX by remember { mutableStateOf(1f) }
-    var scaleFactorY by remember { mutableStateOf(1f) }
+    var transform by remember { mutableStateOf(FillCenterTransform.IDENTITY) }
     var feedbackRes by remember { mutableStateOf(R.string.pose_stand_in_front) }
+    val repCounter = remember { SquatRepCounter() }
+    var reps by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         if (!cameraPermissionState.status.isGranted) {
@@ -104,22 +107,28 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
                                 val imageWidth = if (isPortrait) imageProxy.height else imageProxy.width
                                 val imageHeight = if (isPortrait) imageProxy.width else imageProxy.height
                                 
-                                scaleFactorX = previewView.width.toFloat() / imageWidth.toFloat()
-                                scaleFactorY = previewView.height.toFloat() / imageHeight.toFloat()
-
+                                // The listeners below run on the main thread (ML Kit's default), so Compose
+                                // state is only written there, never from this camera thread.
                                 poseDetector.process(image)
-                                    .addOnSuccessListener { pose ->
+                                    .addOnSuccessListener(ContextCompat.getMainExecutor(ctx)) { pose ->
+                                        transform = FillCenterTransform.of(imageWidth, imageHeight, previewView.width, previewView.height)
                                         detectedPose = pose
-                                        
-                                        // Simple feedback logic for Squats
-                                        val hip = pose.getPoseLandmark(PoseLandmark.LEFT_HIP)
-                                        val knee = pose.getPoseLandmark(PoseLandmark.LEFT_KNEE)
-                                        val ankle = pose.getPoseLandmark(PoseLandmark.LEFT_ANKLE)
-                                        
-                                        if (hip != null && knee != null && ankle != null && 
+
+                                        // Squat feedback from whichever leg the camera sees better.
+                                        val left = Triple(PoseLandmark.LEFT_HIP, PoseLandmark.LEFT_KNEE, PoseLandmark.LEFT_ANKLE)
+                                        val right = Triple(PoseLandmark.RIGHT_HIP, PoseLandmark.RIGHT_KNEE, PoseLandmark.RIGHT_ANKLE)
+                                        val leg = listOf(left, right).map { (h, k, a) ->
+                                            Triple(pose.getPoseLandmark(h), pose.getPoseLandmark(k), pose.getPoseLandmark(a))
+                                        }.maxByOrNull { (h, k, _) -> minOf(h?.inFrameLikelihood ?: 0f, k?.inFrameLikelihood ?: 0f) }
+                                        val hip = leg?.first
+                                        val knee = leg?.second
+                                        val ankle = leg?.third
+
+                                        if (hip != null && knee != null && ankle != null &&
                                             hip.inFrameLikelihood > 0.8f && knee.inFrameLikelihood > 0.8f) {
-                                            
+
                                             val angle = PoseAngleMath.getAngle(hip, knee, ankle)
+                                            reps = repCounter.onKneeAngle(angle)
                                             if (angle < 90) {
                                                 feedbackRes = R.string.pose_good_depth
                                             } else if (angle < 140) {
@@ -148,7 +157,7 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
                             val unbind = { cameraProvider.unbind(preview, imageAnalysis) }
                             if (!cameraSession.onUnbind(unbind)) unbind()
                         } catch (exc: Exception) {
-                            Log.e("Scanner", "Use case binding failed", exc)
+                            Log.e("AiPoseTracker", "Use case binding failed", exc)
                         }
                     }, ContextCompat.getMainExecutor(ctx))
                     previewView
@@ -162,8 +171,8 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
                     val getPoint = { type: Int ->
                         pose.getPoseLandmark(type)?.let {
                             // Because front camera is mirrored, we might need to flip X coordinates
-                            val x = size.width - (it.position.x * scaleFactorX)
-                            val y = it.position.y * scaleFactorY
+                            val x = size.width - transform.x(it.position.x)
+                            val y = transform.y(it.position.y)
                             Offset(x, y)
                         }
                     }
@@ -238,12 +247,18 @@ fun AiPoseTrackerScreen(onClose: () -> Unit) {
                     color = if (feedbackRes == R.string.pose_good_depth) Color(0xFF4CAF50).copy(alpha = 0.8f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                     shape = MaterialTheme.shapes.large
                 ) {
-                    Text(
-                        text = stringResource(feedbackRes),
-                        modifier = Modifier.padding(24.dp),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White
-                    )
+                    Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = stringResource(feedbackRes),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color.White
+                        )
+                        Text(
+                            text = stringResource(R.string.f_pose_reps, reps),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
+                        )
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(64.dp))

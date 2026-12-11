@@ -157,7 +157,7 @@
 
 | ที่อยู่ | หน้าที่ |
 |---|---|
-| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 67 ไฟล์ (รวม 565 เทสต์) |
+| `app/src/test/java/com/example/glarmto/*.kt` + `ui/workout/` | เทสต์ JVM 70 ไฟล์ (รวม 575 เทสต์) |
 | `app/src/test/java/com/example/glarmto/testsupport/` | 3 ไฟล์: `RecordingFakeGlarmToDao`, `StaticFakeSessionManager`/`MutableFakeSessionManager`, `MainDispatcherRule`, ตัวอ่าน strings.xml จริง (`StringFiles`, `XmlTexts`, `TestTexts`) |
 | `app/src/test/java/com/example/glarmto/ui/workout/VoiceCommandParserTest.kt` | เทสต์ `parseVoiceCommand` |
 | `app/src/test/resources/robolectric.properties` | `sdk=35` |

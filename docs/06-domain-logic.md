@@ -141,10 +141,10 @@ kcal = −31.1504 − 0.9027·[ชาย] + 0.4986·อายุ − 0.1970·ส
 ## GlarmToExport
 
 - JSON และ CSV สร้างด้วย `StringBuilder` เอง (escape เอง) เพื่อให้รันบน JVM ในเทสต์ได้
-- JSON: `exportVersion: 1`, `username`, `user` (username, dailyGoal, macro%, dailyWaterGoalMl), `workouts[]`, `nutrition[]`, `water[]`
+- JSON: `exportVersion: 2`, `username`, `user` (โปรไฟล์ทั้งหมด, xp/level, dailyGoal, macro%, น้ำ; ไม่มีรหัสผ่าน), `workouts[]` (รวม loggedAtMillis), `nutrition[]` (รวมมาโคร), `water[]`, `sessions[]`, `routines[]`
 - CSV: บรรทัดแรก `# GlarmTo export`, header `type,id,username,dateInMillis,extras`
-  - workout extras: `ชื่อ;น้ำหนัก;ครั้ง;sessionId;rpe`, nutrition: `ชื่อ;kcal`, water: `มล.`
-  - เซลล์ที่มี `,` `"` หรือขึ้นบรรทัดถูกครอบด้วย `"` (แต่ `;` ในชื่อท่าจะทำให้ extras แยกผิด)
+  - workout extras: `ชื่อ;น้ำหนัก;ครั้ง;sessionId;rpe`, nutrition: `ชื่อ;kcal;โปรตีน;คาร์บ;ไขมัน`, water: `มล.`
+  - เซลล์ที่มี `,` `"` หรือขึ้นบรรทัดถูกครอบด้วย `"` และในชื่อท่า/อาหาร `\` กับ `;` จะมี `\` นำหน้า เพื่อไม่ให้ extras แยกผิด
 
 ## InstagramShareHelper
 

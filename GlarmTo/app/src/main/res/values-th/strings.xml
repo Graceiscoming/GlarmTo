@@ -299,4 +299,14 @@
     <string name="fat_g">ไขมัน (g)</string>
     <string name="f_macros_eaten">กินไปแล้ว: โปรตีน %1$s g · คาร์บ %2$s g · ไขมัน %3$s g</string>
     <string name="f_item_macros">โปรตีน %1$s g · คาร์บ %2$s g · ไขมัน %3$s g</string>
+    <string name="f_period_volume_sets">ปริมาณรวม: %1$s kg · จำนวนเซต: %2$s</string>
+    <string name="f_default_session_name">ออกกำลังกาย %1$s</string>
+    <string name="f_one_rm_suffix"> (1RM: %1$s kg)</string>
+    <string name="theme_classic">GlarmTo คลาสสิก</string>
+    <string name="theme_ocean">สายน้ำมหาสมุทร</string>
+    <string name="theme_neon">นีออนพลังงาน</string>
+    <string name="theme_forest">ผืนป่า</string>
+    <string name="theme_aura">ออร่า 120Hz</string>
+    <string name="f_pose_reps">จำนวนครั้ง: %1$s</string>
+    <string name="f_err_password_too_short">รหัสผ่านต้องยาวอย่างน้อย %1$s ตัวอักษร</string>
 </resources>

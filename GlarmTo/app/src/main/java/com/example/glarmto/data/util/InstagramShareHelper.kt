@@ -91,9 +91,8 @@ object InstagramShareHelper {
             val imagesDir = File(context.cacheDir, "images")
             imagesDir.mkdirs()
             val imageFile = File(imagesDir, "glarmto_story.png")
-            val fos = FileOutputStream(imageFile)
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
-            fos.close()
+            // use {} closes the file even if compress throws.
+            FileOutputStream(imageFile).use { fos -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos) }
             
             try {
                 val uri = FileProvider.getUriForFile(

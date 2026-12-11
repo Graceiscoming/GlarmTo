@@ -122,13 +122,7 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                         // Show Sessions
                         val groupedSessions = if (isMonthly) {
                             sessions.groupBy {
-                                val cal = Calendar.getInstance().apply { timeInMillis = it.dateInMillis }
-                                cal.apply {
-                                    set(Calendar.HOUR_OF_DAY, 0)
-                                    set(Calendar.MINUTE, 0)
-                                    set(Calendar.SECOND, 0)
-                                    set(Calendar.MILLISECOND, 0)
-                                }.timeInMillis
+                                CalendarDayUtils.normalizeToLocalDayStart(it.dateInMillis)
                             }.toSortedMap(compareByDescending { it })
                         } else {
                             mapOf(selectedDate to sessions)
@@ -223,13 +217,7 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                             val allUnmatched = unmatchedIds.flatMap { workoutsBySession[it] ?: emptyList() }
                             val groupedUnmatched = if (isMonthly) {
                                 allUnmatched.groupBy {
-                                    val cal = Calendar.getInstance().apply { timeInMillis = it.dateInMillis }
-                                    cal.apply {
-                                        set(Calendar.HOUR_OF_DAY, 0)
-                                        set(Calendar.MINUTE, 0)
-                                        set(Calendar.SECOND, 0)
-                                        set(Calendar.MILLISECOND, 0)
-                                    }.timeInMillis
+                                    CalendarDayUtils.normalizeToLocalDayStart(it.dateInMillis)
                                 }.toSortedMap(compareByDescending { it })
                             } else {
                                 mapOf(selectedDate to allUnmatched)
@@ -298,13 +286,7 @@ fun HistoryScreen(isMonthly: Boolean = false, onBack: () -> Unit) {
                         
                         val groupedNutrition = if (isMonthly) {
                             nutrition.groupBy {
-                                val cal = Calendar.getInstance().apply { timeInMillis = it.dateInMillis }
-                                cal.apply {
-                                    set(Calendar.HOUR_OF_DAY, 0)
-                                    set(Calendar.MINUTE, 0)
-                                    set(Calendar.SECOND, 0)
-                                    set(Calendar.MILLISECOND, 0)
-                                }.timeInMillis
+                                CalendarDayUtils.normalizeToLocalDayStart(it.dateInMillis)
                             }.toSortedMap(compareByDescending { it })
                         } else {
                             mapOf(selectedDate to nutrition)

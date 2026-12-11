@@ -45,6 +45,8 @@ class GlarmToRepository(
             Calendar.getInstance().apply { timeInMillis = dayStart; add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
         /** An unfinished session younger than this is picked up again; older ones are closed. */
         const val RESUME_SESSION_WITHIN_MS = 12L * 60 * 60 * 1000
+        /** Shortest password a new account may use. Older accounts keep working with what they have. */
+        const val MIN_PASSWORD_LENGTH = 6
         const val XP_PER_SET = 10
         const val XP_PER_MEAL = 5
         const val DAILY_XP_CAP = 300L
@@ -254,7 +256,9 @@ class GlarmToRepository(
         val workouts = dao.getAllWorkoutsForUser(username)
         val nutrition = dao.getAllNutritionForUser(username)
         val water = dao.getAllWaterForUser(username)
-        GlarmToExport.toJson(username, user, workouts, nutrition, water)
+        val sessions = dao.getAllSessionsForUser(username)
+        val routines = dao.getAllRoutinesForUser(username)
+        GlarmToExport.toJson(username, user, workouts, nutrition, water, sessions, routines)
     }
 
     suspend fun exportUserDataCsv(): String = withContext(Dispatchers.IO) {
@@ -288,14 +292,7 @@ class GlarmToRepository(
         val rangeEnd = getDayRange(todayCal).second
         val workouts = dao.getWorkoutsBetween(username, rangeStart, rangeEnd)
         val dayStarts = workouts.map { w ->
-            val c = Calendar.getInstance().apply {
-                timeInMillis = w.dateInMillis
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            c.timeInMillis
+            CalendarDayUtils.normalizeToLocalDayStart(w.dateInMillis)
         }.toSet()
         var cursor = todayStart
         if (!dayStarts.contains(cursor)) {
@@ -383,18 +380,25 @@ class GlarmToRepository(
     }
     
     // User functions
+    /**
+     * Creates an account. The name is trimmed, and a name that differs from an existing one only by
+     * upper/lower case ("grace" vs "Grace") counts as taken. Passwords shorter than [MIN_PASSWORD_LENGTH]
+     * are refused (the screen checks this first and says so).
+     */
     suspend fun register(username: String, password: String): Boolean {
+        val name = username.trim()
+        if (name.isEmpty() || password.length < MIN_PASSWORD_LENGTH) return false
         return withContext(Dispatchers.IO) {
-            val user = dao.getUser(username).firstOrNull()
+            val user = dao.getUser(name).firstOrNull() ?: dao.findUserIgnoreCase(name)
             if (user != null) {
                 false // User already exists
             } else {
-                val newUser = UserEntity(username = username, password = PasswordHasher.hash(password, passwordIterations))
+                val newUser = UserEntity(username = name, password = PasswordHasher.hash(password, passwordIterations))
                 // The insert ignores an existing username, which also catches two quick taps on Register.
                 if (dao.insertUser(newUser) == -1L) {
                     false
                 } else {
-                    sessionManager.loginUser(username)
+                    sessionManager.loginUser(name)
                     sessionManager.setProfileSetup(false)
                     true
                 }
@@ -410,8 +414,13 @@ class GlarmToRepository(
      *    password used becomes the account's password, instead of any password working forever.
      */
     suspend fun login(username: String, password: String): Boolean {
+        val typed = username.trim()
         return withContext(Dispatchers.IO) {
-            val user = dao.getUser(username).firstOrNull() ?: return@withContext false
+            // Exact name first; otherwise the same name typed in different case logs into that account.
+            val user = dao.getUser(typed).firstOrNull()?.takeIf { it.username == typed }
+                ?: dao.findUserIgnoreCase(typed)
+                ?: return@withContext false
+            val username = user.username
             val stored = user.password
             val accepted = when {
                 PasswordHasher.isHashed(stored) -> {
@@ -537,12 +546,7 @@ class GlarmToRepository(
         val username = sessionManager.getCurrentUser() ?: return@withLock 0
         val user = dao.getUser(username).firstOrNull() ?: return@withLock 0
 
-        val today = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val today = CalendarDayUtils.localTodayStartMillis()
 
         val currentDailyXP = if (user.lastXPDate < today) 0L else user.dailyXPEarned
 
@@ -573,12 +577,7 @@ class GlarmToRepository(
         val username = sessionManager.getCurrentUser() ?: return@withLock
         val user = dao.getUser(username).firstOrNull() ?: return@withLock
 
-        val startOfToday = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val startOfToday = CalendarDayUtils.localTodayStartMillis()
 
         val newTotalXP = (user.xp - amount.toLong()).coerceAtLeast(0L)
 

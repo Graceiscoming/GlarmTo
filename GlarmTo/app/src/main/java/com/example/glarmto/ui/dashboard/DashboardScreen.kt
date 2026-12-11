@@ -73,7 +73,6 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
     val todayWater by viewModel.todayWaterMl.collectAsState()
     val waterGoal by viewModel.waterGoalMl.collectAsState()
     val heatmapData by viewModel.heatmapData.collectAsState()
-    val radarData by viewModel.radarChartData.collectAsState()
     val sessions by viewModel.todaySessions.collectAsState()
 
     var showIgCustomizer by remember { mutableStateOf(false) }
@@ -234,7 +233,7 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                         ) {
                             com.example.glarmto.data.preferences.ThemeManager.availableThemes.forEach { themeName ->
                                 DropdownMenuItem(
-                                    text = { Text(themeName) },
+                                    text = { Text(stringResource(themeLabelRes(themeName))) },
                                     onClick = { 
                                         showThemeMenu = false
                                         application.themeManager.setTheme(themeName)
@@ -263,6 +262,9 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                 }
                 OutlinedButton(onClick = { viewModel.shareExportJson() }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.export_json), fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = { viewModel.shareExportCsv() }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.export_csv), fontSize = 12.sp)
                 }
             }
         }
@@ -294,7 +296,7 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                         )
                     }
                     Text(
-                        "Volume: ${"%.0f".format(periodStats.totalVolume)} kg · Sets: ${periodStats.totalSets}",
+                        stringResource(R.string.f_period_volume_sets, "%.0f".format(periodStats.totalVolume), periodStats.totalSets),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -518,4 +520,13 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
             }
         }
     }
+}
+
+/** Display name (translated) for a stored theme id; the id itself stays as saved in preferences. */
+private fun themeLabelRes(themeName: String): Int = when (themeName) {
+    com.example.glarmto.data.preferences.ThemeManager.THEME_OCEAN -> R.string.theme_ocean
+    com.example.glarmto.data.preferences.ThemeManager.THEME_NEON -> R.string.theme_neon
+    com.example.glarmto.data.preferences.ThemeManager.THEME_FOREST -> R.string.theme_forest
+    com.example.glarmto.data.preferences.ThemeManager.THEME_AURA -> R.string.theme_aura
+    else -> R.string.theme_classic
 }

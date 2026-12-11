@@ -114,19 +114,6 @@ fun NutritionScreen() {
         return // Take over the entire screen while scanning
     }
 
-    var showNoInternetDialog by remember { mutableStateOf(false) }
-
-    if (showNoInternetDialog) {
-        AlertDialog(
-            onDismissRequest = { showNoInternetDialog = false },
-            title = { Text(stringResource(R.string.no_internet_connection), fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.please_connect_to_the_internet_to_use_this)) },
-            confirmButton = {
-                TextButton(onClick = { showNoInternetDialog = false }) { Text(stringResource(R.string.ok)) }
-            }
-        )
-    }
-
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = selectedDate,

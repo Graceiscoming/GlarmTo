@@ -204,7 +204,10 @@
 
 ## ⚪ Low
 
-### L1. ข้อความภาษาอังกฤษที่ยังตายตัว (ไม่ผ่านระบบแปล)
+### L1. ข้อความภาษาอังกฤษที่ยังตายตัว (ไม่ผ่านระบบแปล) ✅ แก้แล้ว
+
+> **แก้แล้ว:** Volume/Sets บน Dashboard, ชื่อเซสชัน default, ข้อความ 1RM และชื่อธีมทั้ง 5 ย้ายไป strings.xml ทั้งสองภาษา (ชื่อธีมที่เก็บใน preferences ไม่เปลี่ยน) ส่วน "RPE" และ "@ …kg" เป็นตัวย่อ/หน่วย จึงคงไว้
+
 | ที่ | ข้อความ |
 |---|---|
 | `ui/dashboard/DashboardScreen.kt` ~290 | `"Volume: … kg · Sets: …"` |
@@ -214,7 +217,10 @@
 | เมนูธีม | ชื่อธีม 5 แบบ |
 `NoHardcodedUiTextTest` จับไม่ได้เพราะอยู่ในรูป string template/`Text(variable)`
 
-### L2. โค้ดที่ไม่ได้ใช้ / ทำไม่เสร็จ
+### L2. โค้ดที่ไม่ได้ใช้ / ทำไม่เสร็จ ✅ แก้แล้ว
+
+> **แก้แล้ว:** ลบ `radarChartData` (เลิก query 30 วันที่ไม่ได้ใช้; `MuscleBalance` ยังอยู่และมีเทสต์ เผื่อทำกราฟเรดาร์), ลบ `refreshGoal` และ dialog ไม่มีเน็ตที่ไม่เคยเปิดในหน้า Nutrition, เพิ่มปุ่ม Export CSV ข้างปุ่ม JSON, `LoginScreen` มีปุ่มย้อนกลับใช้ `onBack`, ลบ dependency `pose-detection-accurate`
+
 - `DashboardViewModel.radarChartData` คำนวณทุกครั้งแต่ไม่ถูกวาด (`MuscleBalance` จึงเป็นโค้ดตาย)
 - `DashboardViewModel.shareExportCsv` ไม่มีปุ่ม
 - `refreshGoal` ว่างเปล่า
@@ -223,32 +229,55 @@
 - ~~ชุดนาฬิกาพักใน `WorkoutViewModel`~~ ตอนนี้ใช้งานแล้ว (H3)
 - dependency `pose-detection-accurate` ไม่ได้ใช้ (เพิ่มขนาด APK)
 
-### L3. Export ไม่ครบ และไม่มี import
+### L3. Export ไม่ครบ และไม่มี import ⚠️ แก้บางส่วน
+
+> **แก้แล้ว:** JSON `exportVersion: 2` มีโปรไฟล์ (อายุ น้ำหนัก ส่วนสูง เพศ เป้าหมาย วันซ้อม เวลาพัก) xp/level, sessions, routines, `loggedAtMillis` และมาโครอาหาร (ไม่มีรหัสผ่าน) CSV ใส่มาโครท้ายช่อง extras ของอาหาร
+> **ยังเหลือ:** ยังไม่มีการ import กลับเข้าแอป
+
 - JSON ไม่มี sessions, routines, xp/level/โปรไฟล์ ⇒ ใช้เป็น backup จริงไม่ได้ (ยิ่งสำคัญเพราะปิด auto backup ไว้)
 
-### L4. Widget คงที่
+### L4. Widget คงที่ (ยังไม่แก้)
 - แสดงข้อความ 2 บรรทัด ไม่มีข้อมูลจริง และแอปไม่เคยสั่ง `updateAll`
 
-### L5. Pose tracker
+### L5. Pose tracker ⚠️ แก้บางส่วน
+
+> **แก้แล้ว:** นับครั้ง squat (`SquatRepCounter`: ลงต่ำกว่า 90° แล้วยืนเกิน 160° = 1 ครั้ง) และแสดงบนจอ, ใช้ขาข้างที่กล้องเห็นชัดกว่า, วาดโครงกระดูกด้วย scale เดียวกันสองแกน + offset แบบ FILL_CENTER (`FillCenterTransform`), เขียน state บน main thread, log tag `AiPoseTracker` (เทสต์ `SquatTrackingTest`)
+> **ยังเหลือ:** รองรับแค่ squat และยังไม่ได้ลองกับกล้องจริง
+
 - รองรับเฉพาะ Squat ขาซ้าย, ไม่นับครั้ง
 - scale X/Y แยกกันโดยไม่คิด crop ของ `FILL_CENTER` ⇒ เส้นโครงกระดูกอาจเลื่อน
 - เขียน Compose state จาก thread ของกล้อง (ควร post ไป main)
 - log tag คัดลอกมาจาก scanner (`"Scanner"`)
 
-### L6. `CLAUDE.md` ล้าสมัย
+### L6. `CLAUDE.md` ล้าสมัย ✅ แก้แล้ว
+
+> **แก้แล้ว:** อัปเดต DB version 15, `ALL_MIGRATIONS`, `languageManager`/`productLookup`, util ใหม่, `ui/util/` และกติกาสองภาษา
+
 - บอก DB version 12 (จริง 15), ไม่พูดถึง `ui/util/`, `LanguageManager`, `productLookup` และระบบสองภาษา
 
-### L7. บัญชีผู้ใช้
+### L7. บัญชีผู้ใช้ ⚠️ แก้บางส่วน
+
+> **แก้แล้ว:** บัญชีใหม่ต้องมีรหัสอย่างน้อย 6 ตัว (`MIN_PASSWORD_LENGTH`, บัญชีเก่าใช้ได้ตามเดิม), ชื่อถูก trim และชื่อที่ต่างแค่ตัวพิมพ์ใหญ่เล็กถือว่าซ้ำ; login ด้วยตัวพิมพ์ไหนก็ได้แล้วเข้าบัญชีชื่อจริง (DAO `findUserIgnoreCase`, เทสต์ `AccountRulesTest`)
+> **ยังเหลือ:** ยังไม่มีหน้าเปลี่ยนรหัส/ลบบัญชี
+
 - ไม่มีกฎความยาวรหัสผ่าน (รหัส 1 ตัวอักษรก็ได้)
 - username แยกตัวพิมพ์ใหญ่เล็ก (`Grace` ≠ `grace`) และไม่ได้ trim ช่องว่าง
 - ไม่มีทางเปลี่ยนรหัส/ลบบัญชี
 
-### L8. โค้ดซ้ำ / ไฟล์ใหญ่
+### L8. โค้ดซ้ำ / ไฟล์ใหญ่ ⚠️ แก้บางส่วน
+
+> **แก้แล้ว:** `OneRepMax.epley()` ใช้ทั้ง 3 ที่ (เทสต์ `OneRepMaxTest`), โค้ดหา 00:00 ที่ซ้ำใน Repository/History/Calculator/Workout เปลี่ยนไปใช้ `CalendarDayUtils`
+> **ยังเหลือ:** แยก `WorkoutScreen.kt` เป็นไฟล์ย่อย
+
 - สูตร Epley 1RM ซ้ำ 3 ที่ (Workout ฟอร์ม, Workout รายการ, Calculator) ⇒ ย้ายเป็น `OneRepMax.epley()` ใน util
 - การหา 00:00 ของวันเขียนซ้ำหลายที่ ทั้งที่มี `CalendarDayUtils`
 - `WorkoutScreen.kt` 1,322 บรรทัด ควรแยกเป็น `ActiveSessionCard`, `SetLogForm`, `RestTimerCard`, `SessionList`, `FinishDialog`
 
-### L9. เล็กๆ น้อยๆ
+### L9. เล็กๆ น้อยๆ ⚠️ แก้บางส่วน
+
+> **แก้แล้ว:** `FileOutputStream.use {}`, `ProductCache.put` เป็น `@Synchronized`, สี avatar/BMI/เลเวลในโปรไฟล์ใช้สีจากธีม, `ExampleInstrumentedTest` ใช้ package จริง, CSV ใส่ `\` หน้า `;` ในชื่อ
+> **ยังเหลือ (ต้องทำเองตอนปล่อย):** เพิ่ม `versionCode` ก่อนอัปโหลด และลองติดตั้ง release build จริง
+
 - `InstagramShareHelper` เขียนไฟล์ด้วย `FileOutputStream` โดยไม่ใช้ `use {}` (ถ้า compress throw ไฟล์จะไม่ถูกปิด)
 - `ProductCache.put` ไม่ thread-safe (อ่าน index → เขียน index) ถ้าบันทึกพร้อมกันสองตัวอาจทำ index หาย
 - avatar และข้อความ BMI ในโปรไฟล์ใช้สีขาวตายตัว
@@ -266,4 +295,5 @@
 2. ~~H1, H2~~ แก้แล้ว
 3. ~~M3~~ แก้แล้ว
 4. ~~H3, H4~~ แก้แล้ว
-5. ~~M1–M10~~ แก้ครบแล้ว; L ตามสะดวก (L6 อัปเดต CLAUDE.md ทำได้ทันที)
+5. ~~M1–M10~~ แก้ครบแล้ว
+6. L: แก้ L1, L2, L6 ครบ; L3, L5, L7, L8, L9 บางส่วน; เหลือ import ข้อมูล, widget จริง (L4), ท่าอื่นใน pose tracker, เปลี่ยนรหัส/ลบบัญชี, แยก WorkoutScreen

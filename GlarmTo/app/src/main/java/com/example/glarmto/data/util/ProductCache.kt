@@ -30,6 +30,8 @@ class ProductCache(private val store: KeyValueStore, private val maxEntries: Int
     override suspend fun find(candidates: List<String>): BarcodeNutrition? =
         candidates.firstNotNullOfOrNull { decode(store.get(ENTRY_PREFIX + it)) }
 
+    /** Synchronized: two saves at once could otherwise both read the old index and one would be lost. */
+    @Synchronized
     fun put(code: String, product: BarcodeNutrition) {
         val order = readIndex().toMutableList()
         order.remove(code)

@@ -299,4 +299,14 @@
     <string name="fat_g">Fat (g)</string>
     <string name="f_macros_eaten">Eaten: %1$s g protein · %2$s g carbs · %3$s g fat</string>
     <string name="f_item_macros">P %1$s g · C %2$s g · F %3$s g</string>
+    <string name="f_period_volume_sets">Volume: %1$s kg · Sets: %2$s</string>
+    <string name="f_default_session_name">%1$s Workout</string>
+    <string name="f_one_rm_suffix"> (1RM: %1$s kg)</string>
+    <string name="theme_classic">GlarmTo Classic</string>
+    <string name="theme_ocean">Ocean Flow</string>
+    <string name="theme_neon">Neon Energy</string>
+    <string name="theme_forest">Forest Ground</string>
+    <string name="theme_aura">Aura 120Hz</string>
+    <string name="f_pose_reps">Reps: %1$s</string>
+    <string name="f_err_password_too_short">Password must be at least %1$s characters.</string>
 </resources>

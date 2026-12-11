@@ -31,6 +31,9 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
 
     override fun getUser(username: String): Flow<UserEntity?> = mockUserFlow
 
+    override fun findUserIgnoreCase(username: String): UserEntity? =
+        (listOfNotNull(mockUserFlow.value) + insertedUsers).firstOrNull { it.username.equals(username, ignoreCase = true) }
+
     override fun insertUser(user: UserEntity): Long {
         insertedUsers.add(user)
         mockUserFlow.value = user
@@ -173,6 +176,12 @@ open class RecordingFakeGlarmToDao : GlarmToDao {
         insertedNutrition.removeAll { it.id == id }
         return if (insertedNutrition.size < before) 1 else 0
     }
+
+    override fun getAllSessionsForUser(username: String): List<WorkoutSessionEntity> =
+        insertedSessions.filter { it.username == username }
+
+    override fun getAllRoutinesForUser(username: String): List<RoutineEntity> =
+        insertedRoutines.filter { it.username == username }
 
     override fun getRoutines(username: String) =
         flowOf(insertedRoutines.filter { it.username == username })

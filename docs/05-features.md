@@ -53,7 +53,7 @@
 | Weekly Volume Progress | `weeklyVolume` 7 วัน แท่งสูงตามสัดส่วน, แท่งสูงสุดเป็นสีหลัก | ป้ายวันเป็นชื่อย่อวัน (ตามภาษาแอป) |
 | Muscle Recovery (กดเพื่อกาง) | `RecoveryViewModel` | ดูหัวข้อ 4 |
 
-VM ยังคำนวณ `radarChartData` (สมดุลกล้ามเนื้อ 30 วัน) แต่หน้าจอไม่ได้วาด
+ปุ่ม Export JSON และ Export CSV อยู่คู่กัน (กราฟเรดาร์สมดุลกล้ามเนื้อถูกถอดออกเพราะไม่เคยวาด; `MuscleBalance` ยังเก็บไว้)
 
 ## 4. Muscle Recovery (ในการ์ดบน Dashboard)
 

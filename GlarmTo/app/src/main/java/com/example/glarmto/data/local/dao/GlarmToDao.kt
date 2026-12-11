@@ -83,6 +83,10 @@ interface GlarmToDao {
     @Query("SELECT * FROM user_log WHERE username = :username LIMIT 1")
     fun getUser(username: String): Flow<UserEntity?>
 
+    /** The account whose name matches ignoring upper/lower case (A–Z), e.g. "grace" finds "Grace". */
+    @Query("SELECT * FROM user_log WHERE username = :username COLLATE NOCASE LIMIT 1")
+    fun findUserIgnoreCase(username: String): UserEntity?
+
     // Workout Queries
     @Query("SELECT * FROM workout_log WHERE dateInMillis >= :startOfDay AND dateInMillis <= :endOfDay AND username = :username ORDER BY id ASC")
     fun getWorkoutsForDate(startOfDay: Long, endOfDay: Long, username: String): Flow<List<WorkoutEntity>>
@@ -183,6 +187,12 @@ interface GlarmToDao {
 
     @Query("SELECT * FROM water_log WHERE username = :username ORDER BY dateInMillis ASC, id ASC")
     fun getAllWaterForUser(username: String): List<WaterEntity>
+
+    @Query("SELECT * FROM workout_sessions WHERE username = :username ORDER BY startTimeInMillis ASC, sessionId ASC")
+    fun getAllSessionsForUser(username: String): List<WorkoutSessionEntity>
+
+    @Query("SELECT * FROM routine_log WHERE username = :username ORDER BY id ASC")
+    fun getAllRoutinesForUser(username: String): List<RoutineEntity>
 
     @Query(
         "SELECT * FROM workout_log WHERE username = :username AND dateInMillis >= :start AND dateInMillis <= :end ORDER BY id ASC"

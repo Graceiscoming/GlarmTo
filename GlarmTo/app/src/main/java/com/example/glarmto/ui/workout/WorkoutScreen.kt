@@ -1,5 +1,6 @@
 package com.example.glarmto.ui.workout
 
+import com.example.glarmto.data.util.OneRepMax
 import com.example.glarmto.data.util.SessionGrouping
 import androidx.compose.ui.platform.LocalConfiguration
 import com.example.glarmto.data.util.ResourceTexts
@@ -673,12 +674,7 @@ fun WorkoutScreen() {
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                            if (selectedDate < Calendar.getInstance().apply {
-                                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(
-                                    Calendar.SECOND,
-                                    0
-                                ); set(Calendar.MILLISECOND, 0)
-                                }.timeInMillis || selectedDate > System.currentTimeMillis()) {
+                            if (selectedDate < CalendarDayUtils.localTodayStartMillis() || selectedDate > System.currentTimeMillis()) {
                                 TextButton(
                                     onClick = { viewModel.setSelectedDateFromLocalInstant(System.currentTimeMillis()) },
                                     contentPadding = PaddingValues(0.dp),
@@ -831,8 +827,7 @@ fun WorkoutScreen() {
                                 val wInput = weight.trim().toDoubleOrNull() ?: 0.0
                                 val rInput = reps.trim().toDoubleOrNull() ?: 0.0
                                 if (wInput > 0 && rInput > 0) {
-                                    val oneRm =
-                                        if (rInput == 1.0) wInput else wInput * (1 + 0.0333 * rInput)
+                                    val oneRm = OneRepMax.epley(wInput, rInput)
                                     Text(
                                         text = stringResource(R.string.f_estimated_1rm_kg, ((oneRm * 10.0).roundToInt() / 10.0)),
                                         fontWeight = FontWeight.Bold,
@@ -948,8 +943,8 @@ fun WorkoutScreen() {
                                 val w = workout.weight
                                 val r = workout.reps
                                 val rmText = if (w > 0 && r > 0) {
-                                    val calcRm = if (r == 1) w else w * (1 + 0.0333 * r)
-                                    " (1RM: ${((calcRm * 10.0).roundToInt() / 10.0)} kg)"
+                                    val calcRm = OneRepMax.epley(w, r)
+                                    stringResource(R.string.f_one_rm_suffix, ((calcRm * 10.0).roundToInt() / 10.0).toString())
                                 } else ""
                                 val rpeTxt = workout.rpe?.let { pr -> " · RPE $pr" } ?: ""
                                 Text(

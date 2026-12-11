@@ -248,7 +248,7 @@ class WorkoutViewModel(
 
     private fun defaultSessionName(dayMillis: Long): String {
         val sdf = java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault())
-        return "${sdf.format(java.util.Date(dayMillis))} Workout"
+        return texts.get(R.string.f_default_session_name, sdf.format(java.util.Date(dayMillis)))
     }
 
     fun startWorkout() {

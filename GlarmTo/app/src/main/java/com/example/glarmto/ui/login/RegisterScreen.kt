@@ -1,6 +1,7 @@
 package com.example.glarmto.ui.login
 
 import com.example.glarmto.R
+import com.example.glarmto.data.repository.GlarmToRepository
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -134,6 +135,10 @@ fun RegisterScreen(
                     val formattedUser = username.trim()
                     if (formattedUser.isEmpty() || password.isEmpty()) {
                         errorMessage = context.getString(R.string.err_all_fields_required)
+                        return@Button
+                    }
+                    if (password.length < GlarmToRepository.MIN_PASSWORD_LENGTH) {
+                        errorMessage = context.getString(R.string.f_err_password_too_short, GlarmToRepository.MIN_PASSWORD_LENGTH)
                         return@Button
                     }
                     if (password != confirmPassword) {

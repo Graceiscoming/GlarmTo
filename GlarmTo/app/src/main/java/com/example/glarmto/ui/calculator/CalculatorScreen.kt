@@ -1,5 +1,7 @@
 package com.example.glarmto.ui.calculator
 
+import com.example.glarmto.data.util.CalendarDayUtils
+import com.example.glarmto.data.util.OneRepMax
 import com.example.glarmto.ui.util.goalLabel
 import com.example.glarmto.data.util.Goals
 import com.example.glarmto.R
@@ -129,8 +131,8 @@ fun ProfileEditor(viewModel: CalculatorViewModel) {
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(R.string.lvl), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text("${u.level}", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(stringResource(R.string.lvl), color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("${u.level}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                     
@@ -139,12 +141,7 @@ fun ProfileEditor(viewModel: CalculatorViewModel) {
                     val required = application.repository.getXPRequiredForNextLevel(u.level)
                     val xpProgress = if (required > 0) (u.xp - threshold).toFloat() / required.toFloat() else 0f
                     
-                    val today = Calendar.getInstance().apply {
-                        set(Calendar.HOUR_OF_DAY, 0)
-                        set(Calendar.MINUTE, 0)
-                        set(Calendar.SECOND, 0)
-                        set(Calendar.MILLISECOND, 0)
-                    }.timeInMillis
+                    val today = CalendarDayUtils.localTodayStartMillis()
                     
                     val dailyEarned = if (u.lastXPDate < today) 0 else u.dailyXPEarned
 
@@ -202,11 +199,11 @@ fun ProfileEditor(viewModel: CalculatorViewModel) {
                                     painter = androidx.compose.ui.res.painterResource(id = if (u.isMale) com.example.glarmto.R.drawable.men else com.example.glarmto.R.drawable.girl),
                                     contentDescription = stringResource(R.string.avatar),
                                     modifier = Modifier.size(150.dp),
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color.White)
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(stringResource(R.string.f_bmi, bmi), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
-                                Text(bmiCategory, style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White)
+                                Text(bmiCategory, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
 
@@ -422,7 +419,7 @@ fun OneRepMaxCalculator() {
                 val r = reps.trim().toDoubleOrNull() ?: 0.0
 
                 if (w > 0 && r > 0) {
-                    oneRmResult = if (r == 1.0) w else w * (1 + 0.0333 * r)
+                    oneRmResult = OneRepMax.epley(w, r)
                 }
             },
             modifier = Modifier.fillMaxWidth()

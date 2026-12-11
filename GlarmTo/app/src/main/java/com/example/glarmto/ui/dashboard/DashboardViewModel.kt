@@ -116,6 +116,27 @@ class DashboardViewModel(
         }
     }
 
+    private val _importMessage = MutableStateFlow<String?>(null)
+    /** Result of the last import, shown once by the screen then cleared with [clearImportMessage]. */
+    val importMessage: StateFlow<String?> = _importMessage.asStateFlow()
+
+    fun clearImportMessage() { _importMessage.value = null }
+
+    /** Reads a JSON export the user picked and adds its rows to this account. */
+    fun importFromUri(uri: android.net.Uri) {
+        viewModelScope.launch {
+            _importMessage.value = try {
+                val text = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    application.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                } ?: throw IllegalArgumentException("unreadable")
+                val s = repository.importUserData(text)
+                texts.get(R.string.f_import_done, s.workouts, s.meals, s.water, s.sessions, s.routines)
+            } catch (e: Exception) {
+                texts.get(R.string.import_failed)
+            }
+        }
+    }
+
     fun shareExportCsv() {
         viewModelScope.launch {
             val text = repository.exportUserDataCsv()

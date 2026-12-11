@@ -14,6 +14,7 @@ import com.example.glarmto.data.preferences.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import com.example.glarmto.data.util.CalendarDayUtils
+import com.example.glarmto.data.util.GlarmToImport
 import com.example.glarmto.data.util.HealthCalculator
 import com.example.glarmto.data.util.SetTime
 import kotlinx.coroutines.flow.emptyFlow
@@ -259,6 +260,84 @@ class GlarmToRepository(
         val sessions = dao.getAllSessionsForUser(username)
         val routines = dao.getAllRoutinesForUser(username)
         GlarmToExport.toJson(username, user, workouts, nutrition, water, sessions, routines)
+    }
+
+    /** How many rows an import added (rows already in the app are skipped, not counted). */
+    data class ImportSummary(val workouts: Int, val meals: Int, val water: Int, val sessions: Int, val routines: Int)
+
+    /**
+     * Adds the rows of a JSON export ([GlarmToExport.toJson]) to the logged-in user. Rows that are
+     * already there (same day and values) are skipped, so importing the same file twice adds nothing.
+     * Imported rows earn no XP; the total XP becomes the file's if that is higher. The profile from the
+     * file replaces the current one. Throws [IllegalArgumentException] for a file that is not an export.
+     */
+    suspend fun importUserData(json: String): ImportSummary = withContext(Dispatchers.IO) {
+        val username = sessionManager.getCurrentUser() ?: return@withContext ImportSummary(0, 0, 0, 0, 0)
+        val backup = GlarmToImport.parse(json)
+
+        // Sessions first, so sets can point at their new session ids.
+        val existingSessions = dao.getAllSessionsForUser(username)
+        val sessionIdMap = HashMap<Int, Int>()
+        var sessionsAdded = 0
+        backup.sessions.forEach { s ->
+            val same = existingSessions.firstOrNull { it.startTimeInMillis == s.startTimeInMillis && it.sessionName == s.sessionName }
+            sessionIdMap[s.sessionId] = same?.sessionId ?: run {
+                sessionsAdded++
+                dao.insertWorkoutSession(s.copy(sessionId = 0, username = username)).toInt()
+            }
+        }
+
+        val workoutKeys = dao.getAllWorkoutsForUser(username)
+            .map { listOf(it.exerciseName, it.weight, it.reps, it.dateInMillis, it.loggedAtMillis) }.toMutableSet()
+        var workoutsAdded = 0
+        backup.workouts.forEach { w ->
+            if (workoutKeys.add(listOf(w.exerciseName, w.weight, w.reps, w.dateInMillis, w.loggedAtMillis))) {
+                dao.insertWorkout(w.copy(id = 0, username = username, sessionId = w.sessionId?.let { sessionIdMap[it] }, xpAwarded = 0, xpAwardedOn = 0))
+                workoutsAdded++
+            }
+        }
+
+        val mealKeys = dao.getAllNutritionForUser(username).map { listOf(it.foodName, it.calories, it.dateInMillis) }.toMutableSet()
+        var mealsAdded = 0
+        backup.nutrition.forEach { n ->
+            if (mealKeys.add(listOf(n.foodName, n.calories, n.dateInMillis))) {
+                dao.insertNutrition(n.copy(id = 0, username = username, xpAwarded = 0, xpAwardedOn = 0))
+                mealsAdded++
+            }
+        }
+
+        val waterKeys = dao.getAllWaterForUser(username).map { it.dateInMillis to it.amountMl }.toMutableSet()
+        var waterAdded = 0
+        backup.water.forEach { w ->
+            if (waterKeys.add(w.dateInMillis to w.amountMl)) {
+                dao.insertWater(w.copy(id = 0, username = username))
+                waterAdded++
+            }
+        }
+
+        val routineNames = dao.getAllRoutinesForUser(username).map { it.routineName to it.exercises }.toMutableSet()
+        var routinesAdded = 0
+        backup.routines.forEach { r ->
+            if (routineNames.add(r.routineName to r.exercises)) {
+                dao.insertRoutine(r.copy(id = 0, username = username))
+                routinesAdded++
+            }
+        }
+
+        backup.profile?.let { p ->
+            dao.updateProfileSettings(
+                username, p.age, p.weight, p.height, p.isMale, p.dailyGoal, p.defaultRestSeconds, p.workoutDays,
+                p.goal, p.macroProteinPct, p.macroCarbPct, p.macroFatPct, p.dailyWaterGoalMl
+            )
+            xpMutex.withLock {
+                val user = dao.getUser(username).firstOrNull()
+                if (user != null && p.xp > user.xp) {
+                    dao.updateXp(username, p.xp, LevelMath.levelForXp(p.xp), user.dailyXPEarned, user.lastXPDate)
+                }
+            }
+        }
+
+        ImportSummary(workoutsAdded, mealsAdded, waterAdded, sessionsAdded, routinesAdded)
     }
 
     suspend fun exportUserDataCsv(): String = withContext(Dispatchers.IO) {

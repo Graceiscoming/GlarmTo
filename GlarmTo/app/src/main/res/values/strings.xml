@@ -319,4 +319,7 @@
     <string name="delete_account">Delete account</string>
     <string name="delete_account_confirm_title">Delete this account?</string>
     <string name="delete_account_explain">This deletes your profile and every workout, meal, water entry and routine on this phone. It cannot be undone. Export your data first if you want a copy.</string>
+    <string name="import_json">Import JSON backup</string>
+    <string name="f_import_done">Imported %1$s sets, %2$s meals, %3$s water entries, %4$s sessions and %5$s routines.</string>
+    <string name="import_failed">This file could not be imported. Pick a JSON file made with Export JSON.</string>
 </resources>

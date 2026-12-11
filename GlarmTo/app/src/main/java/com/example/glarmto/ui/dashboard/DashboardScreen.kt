@@ -75,6 +75,19 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
     val heatmapData by viewModel.heatmapData.collectAsState()
     val sessions by viewModel.todaySessions.collectAsState()
 
+    // Import a JSON backup made with "Export JSON".
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) viewModel.importFromUri(uri) }
+    val importMessage by viewModel.importMessage.collectAsState()
+    val importContext = LocalContext.current
+    LaunchedEffect(importMessage) {
+        importMessage?.let {
+            android.widget.Toast.makeText(importContext, it, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.clearImportMessage()
+        }
+    }
+
     var showIgCustomizer by remember { mutableStateOf(false) }
     var igShowProfile by remember { mutableStateOf(true) }
     var igShowTime by remember { mutableStateOf(false) }
@@ -266,6 +279,12 @@ fun DashboardScreen(onLogout: () -> Unit = {}, onNavigateToHistory: (isMonthly: 
                 OutlinedButton(onClick = { viewModel.shareExportCsv() }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.export_csv), fontSize = 12.sp)
                 }
+            }
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.import_json), fontSize = 12.sp)
             }
         }
 

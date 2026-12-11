@@ -319,4 +319,7 @@
     <string name="delete_account">ลบบัญชี</string>
     <string name="delete_account_confirm_title">ลบบัญชีนี้ใช่ไหม?</string>
     <string name="delete_account_explain">จะลบโปรไฟล์ และการออกกำลังกาย มื้ออาหาร น้ำ และ routine ทั้งหมดของบัญชีนี้ในเครื่อง กู้คืนไม่ได้ ถ้าอยากเก็บไว้ให้ Export ข้อมูลก่อน</string>
+    <string name="import_json">นำเข้าข้อมูลสำรอง JSON</string>
+    <string name="f_import_done">นำเข้าแล้ว: %1$s เซต, %2$s มื้อ, น้ำ %3$s รายการ, %4$s เซสชัน และ %5$s routine</string>
+    <string name="import_failed">นำเข้าไฟล์นี้ไม่ได้ กรุณาเลือกไฟล์ JSON ที่ได้จากปุ่ม Export JSON</string>
 </resources>
